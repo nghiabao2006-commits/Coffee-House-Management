@@ -1,0 +1,30 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <OutputType>WinExe</OutputType>
+    <TargetFramework>net10.0-windows</TargetFramework>
+    <UseWindowsForms>true</UseWindowsForms>
+    <RootNamespace>QuanLyQuanCaPhe</RootNamespace>
+    <AssemblyName>QuanLyQuanCaPhe</AssemblyName>
+    <LangVersion>latest</LangVersion>
+    <Nullable>disable</Nullable>
+    <ImplicitUsings>disable</ImplicitUsings>
+    <Deterministic>true</Deterministic>
+    <ApplicationHighDpiMode>SystemAware</ApplicationHighDpiMode>
+    <!-- Tắt SourceLink: .NET 8+ bật mặc định và báo lỗi nếu repo git dùng hash SHA-256 (64 ký tự). -->
+    <EnableSourceLink>false</EnableSourceLink>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <PackageReference Include="Microsoft.Data.SqlClient" Version="6.1.4" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <None Update="App.config" CopyToOutputDirectory="PreserveNewest" />
+    <EmbeddedResource Include="..\Database\ScriptDB.sql">
+      <Link>Database\ScriptDB.sql</Link>
+      <LogicalName>QuanLyQuanCaPhe.Database.ScriptDB.sql</LogicalName>
+    </EmbeddedResource>
+  </ItemGroup>
+
+</Project>
