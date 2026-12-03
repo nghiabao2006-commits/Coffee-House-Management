@@ -225,7 +225,7 @@ Quy ước khi làm việc với loại món:
 Cấu trúc thực tế đã thống nhất (một project duy nhất, tách thư mục theo tầng):
 
 ```text
-coffee/
+Coffee-House-Management/
 ├── QuanLyQuanCaPhe.sln
 │
 ├── Database/
