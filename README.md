@@ -71,7 +71,7 @@ Dự án được chia cho **3 thành viên**. Mỗi thành viên chịu trách 
 - **GUI:**
   - `Program.cs` 
   - `GUI/Session.cs`, `GUI/Theme.cs`, `GUI/Utils.cs`
-  - `GUI/Controls/UiGrid.cs`, `GUI/Controls/BarChart.cs`, `GUI/Controls/BufferedPanel.cs`
+  - `GUI/Controls/UiGrid.cs`, `GUI/Controls/BarChart.cs`, `GUI/Controls/BufferedPanel.cs`, `GUI/Controls/LampRoom.cs`
   - `GUI/Forms/frmDangNhap.cs`, `GUI/Forms/frmKetNoiCSDL.cs`
   - `GUI/Forms/frmMain.cs`
   - `GUI/Forms/frmNhanVien.cs`
@@ -161,8 +161,10 @@ Thành viên 2 và Thành viên 3 có thể làm song song sau khi nhận Mốc 
 | **M4** | Ngày 5–8 | Thành viên 3 | `KhachHangDTO/BUS/DAL`, `frmKhachHang` | Thành viên 1 | Build sạch; CRUD & tìm kiếm khách hàng; chặn xóa khách hàng đã có hóa đơn; cột `DiemTichLuy` hiển thị đúng. |
 | **M5** | Ngày 7–10 | Thành viên 3 | `PhieuNhapDTO`, `ChiTietPhieuNhapDTO`, `NhapHangBUS/DAL`, `frmNhapHang` | Thành viên 1 | Tạo phiếu `Chờ xác nhận`; xác nhận phiếu phải tăng `Mon.SoLuongTon` và cập nhật `Mon.GiaNhap`; hủy phiếu không đổi tồn kho; tổng tiền đúng. |
 | **M6** | Ngày 9–12 | Thành viên 3 | `HoaDonDTO`, `ChiTietHoaDonDTO`, `BanHangBUS/DAL`, `HoaDonBUS/DAL`, `frmBanHang`, `frmHoaDon`, `GUI/Printing/InvoicePrinter.cs` | Thành viên 1 | Chọn thẻ, gán thẻ cho bàn, thêm món, tăng/giảm/xóa, thanh toán; trừ tồn kho đúng; không bán vượt tồn; cộng điểm khách hàng đúng; thẻ về `Ở quầy`, bàn về `Trống`; in hóa đơn có dòng thẻ, bàn, khách hàng. |
-| **M7** | Ngày 11–13 | Thành viên 1 | `ThongKeBUS/DAL`, `frmThongKe`; cập nhật `frmMain` (menu, phân quyền), `Program.cs` , `README.md` | Cả nhóm | Tất cả form mở được từ `frmMain`; tài khoản nhân viên chỉ thấy Bán hàng/Khách hàng/Hóa đơn; thống kê khớp dữ liệu. |
+| **M7** | Ngày 11–13 | Thành viên 1 | `ThongKeBUS/DAL`, `frmThongKe`; rà soát `GUI/Navigation/PageCatalog.cs` (menu, phân quyền), `Program.cs` , `README.md` | Cả nhóm | Tất cả form mở được từ `frmMain`; tài khoản nhân viên chỉ thấy Bán hàng/Khách hàng/Hóa đơn; thống kê khớp dữ liệu. |
 | **M8** | Ngày 13–14 | Cả nhóm | Kiểm thử cuối, sửa lỗi, merge `develop` → `main` | Cả nhóm | Checklist mục 12 hoàn tất; không còn lỗi build; `main` chạy được trên máy sạch. |
+
+> **Quy ước tích hợp form:** mỗi mốc chỉ thêm đúng một dòng `new PageItem(...)` vào `GUI/Navigation/PageCatalog.cs`; **không sửa `frmMain.cs`**. Chi tiết ở mục 10.
 
 Quy tắc chung: **mốc trước chưa kiểm tra đạt thì không bắt đầu công việc phụ thuộc vào mốc đó**. Nếu phát hiện lỗi ở mốc trước, người phát hiện báo lại người gửi kèm thông báo lỗi; người gửi sửa và push lại, không tự sửa file của người khác.
 
@@ -173,6 +175,7 @@ Quy tắc chung: **mốc trước chưa kiểm tra đạt thì không bắt đ�
 | `Database/ScriptDB.sql`, `DatabaseHelper`, `DatabaseInitializer`, `.csproj`, `.sln`, `App.config` | Thành viên 1 | Thành viên 2, Thành viên 3 (review schema) | Cả nhóm |
 | `Program.cs`, `GUI/Theme.cs`, `GUI/Utils.cs`, `GUI/Session.cs`, `GUI/Controls/*` | Thành viên 1 | Thành viên 2, Thành viên 3 | Cả nhóm |
 | `frmMain`, `frmDangNhap`, `frmKetNoiCSDL`, `frmNhanVien`, `frmThongKe` + `TaiKhoan/NhanVien/ThongKe/CaiDat BUS-DAL-DTO` | Thành viên 1 | Thành viên 3 (kiểm thử nghiệp vụ) | Cả nhóm |
+| `GUI/Navigation/PageItem.cs`, `GUI/Navigation/PageCatalog.cs` | Thành viên 1 (khung); mỗi thành viên thêm dòng đăng ký form của mình | Thành viên 1 | Cả nhóm |
 | `frmThucDon`, `frmQuanLyThe`, `frmNhaCungCap` + `ThucDon/Ban/KhuVuc/The/NhaCungCap BUS-DAL`, `TheDTO`, `NhaCungCapDTO` | Thành viên 2 | Thành viên 1 | Thành viên 3 (nhập/bán hàng) |
 | `frmKhachHang`, `frmNhapHang`, `frmBanHang`, `frmHoaDon`, `InvoicePrinter` + `KhachHang/NhapHang/BanHang/HoaDon BUS-DAL`, các DTO giao dịch | Thành viên 3 | Thành viên 1 | Thành viên 1 (thống kê), Thành viên 2 (chỉ đọc) |
 | `README.md` | Thành viên 1 | Cả nhóm | Cả nhóm |
@@ -357,21 +360,21 @@ Cả nhóm sử dụng **một database SQL Server có tên `QuanLyQuanCaPheT1`*
 | 1 | `VaiTro` | `MaVaiTro` | — | `TenVaiTro` (`Quản lý`, `Nhân viên`) |
 | 2 | `NhanVien` | `MaNV` (IDENTITY) | `MaVaiTro` → `VaiTro` | `TenNV`, `TenDangNhap` (UQ), `MatKhau` (băm), `DienThoai?`, `NgayVaoLam`, `TrangThai` (`Đang làm`/`Nghỉ việc`) |
 | 3 | `KhuVuc` | `MaKhuVuc` | — | `TenKhuVuc` (UQ) |
-| 4 | `Ban` | `MaBan` | `MaKhuVuc` → `KhuVuc` | `TenBan` (UQ trong khu vực), `SoCho`, `TrangThai` (`Trống`/`Đang sử dụng` — suy ra từ thẻ đang gán) |
+| 4 | `Ban` | `MaBan` | `MaKhuVuc` → `KhuVuc` | `TenBan` (UQ trong khu vực), `SoCho`, `TrangThai` (`Trống`/`Đang sử dụng` — suy ra từ thẻ đang gán); dữ liệu mẫu có 14 bàn + 1 bàn `Mang đi` (0 chỗ) cho hóa đơn mang về |
 | 5 | `The` | `MaThe` (IDENTITY) | `MaBan?` → `Ban` | `SoThe` (UQ), `MaBan?` (UQ khi khác `NULL` — mỗi bàn tối đa một thẻ, `UX_The_MaBan`), `TrangThai` (`Ở quầy`/`Đang sử dụng`), `GhiChu?` |
 | 6 | `LoaiMon` | `MaLoai` | — | `TenLoai` (UQ), `MoTa?` |
-| 7 | `Mon` | `MaMon` | `MaLoai` → `LoaiMon` | `TenMon` (IDX), `Gia >= 0`, `GiaNhap >= 0`, `SoLuongTon >= 0` (mặc định 100), `DonViTinh`, `TrangThai` (1 = đang bán) |
+| 7 | `Mon` | `MaMon` | `MaLoai` → `LoaiMon` | `TenMon` (IDX), `Gia >= 0`, `GiaNhap >= 0`, `SoLuongTon >= 0` (mặc định 100), `DonViTinh`, `TrangThai` (1 = đang bán), `HinhAnh?` (đường dẫn tương đối tới file ảnh) |
 | 8 | `KhachHang` | `MaKH` (IDENTITY) | — | `TenKH` (IDX), `SoDienThoai?` (IDX), `DiaChi?`, `DiemTichLuy >= 0`, `TrangThai` (`Đang hoạt động`/`Ngừng hoạt động`), `NgayTao` |
 | 9 | `NhaCungCap` | `MaNCC` (IDENTITY) | — | `TenNCC`, `DienThoai?`, `DiaChi?`, `GhiChu?`, `TrangThai` (`Đang hợp tác`/`Ngừng hợp tác`), `NgayTao` |
 | 10 | `PhieuNhap` | `MaPN` (IDENTITY) | `MaNCC` → `NhaCungCap`, `MaNV` → `NhanVien` | `NgayNhap` (IDX), `TongTien >= 0`, `TrangThai` (`Chờ xác nhận`/`Đã xác nhận`/`Đã hủy`), `GhiChu?` |
 | 11 | `ChiTietPhieuNhap` | `MaCTPN` (IDENTITY) | `MaPN` → `PhieuNhap` (CASCADE), `MaMon` → `Mon` | `SoLuong > 0`, `DonGiaNhap >= 0`, `ThanhTien` (computed persisted), UQ(`MaPN`, `MaMon`) |
-| 12 | `HoaDon` | `MaHD` (IDENTITY) | `MaBan` → `Ban`, `MaThe?` → `The`, `MaNV` → `NhanVien`, `MaKH?` → `KhachHang` | `NgayLap` (IDX), `MaThe?` (IDX cùng `TrangThai`), `TongTien >= 0`, `GiamGia >= 0`, `ThanhTien` (computed), `PhuongThucThanhToan?` (`Tiền mặt`/`Chuyển khoản`), `TrangThai` (`Chưa thanh toán`/`Đã thanh toán`/`Đã hủy`) |
+| 12 | `HoaDon` | `MaHD` (IDENTITY) | `MaBan?` → `Ban` (`NULL` = hóa đơn mang về), `MaThe?` → `The`, `MaNV` → `NhanVien`, `MaKH?` → `KhachHang` | `NgayLap` (IDX), `MaThe?` (IDX cùng `TrangThai`), `TongTien >= 0`, `GiamGia >= 0`, `ThanhTien` (computed), `PhuongThucThanhToan?` (`Tiền mặt`/`Chuyển khoản`), `TrangThai` (`Chưa thanh toán`/`Đã thanh toán`/`Đã hủy`) |
 | 13 | `ChiTietHoaDon` | `MaCT` (IDENTITY) | `MaHD` → `HoaDon` (CASCADE), `MaMon` → `Mon` | `SoLuong > 0`, `DonGia >= 0`, `ThanhTien` (computed), UQ(`MaHD`, `MaMon`) |
-| 14 | `CaiDat` | `Khoa` | — | `GiaTri` — thông tin quán, khóa `DaKhoiTao` đánh dấu đã chèn dữ liệu mẫu |
+| 14 | `CaiDat` | `Khoa` | — | `GiaTri` — thông tin quán; khóa `DaKhoiTao` đánh dấu đã chèn dữ liệu mẫu, khóa `SchemaVersion` ghi phiên bản cấu trúc |
 
 > Ký hiệu `?` biểu thị cột cho phép `NULL`, `UQ` là `UNIQUE`, `IDX` là `INDEX`, `IDENTITY` là khóa tự tăng.
 
-**Quy tắc quan trọng:** Một người phụ trách quản lý `Database/ScriptDB.sql` (Thành viên 1). Khi cần sửa bảng hoặc cột, phải trao đổi với cả nhóm, cập nhật đồng thời script, tài liệu và các lớp `DTO` rồi thông báo trước khi các thành viên cập nhật code.
+**Quy tắc quan trọng:** Một người phụ trách quản lý `Database/ScriptDB.sql` (Thành viên 1). Khi cần sửa bảng hoặc cột, phải trao đổi với cả nhóm, cập nhật đồng thời script, tài liệu và các lớp `DTO` rồi thông báo trước khi các thành viên cập nhật code. Vì phần cấu trúc chạy ở mọi lần khởi động còn phần dữ liệu mẫu chỉ chạy một lần, mọi thay đổi phải idempotent (`IF COL_LENGTH(...) IS NULL`, `IF NOT EXISTS (...)`) và tăng khóa `SchemaVersion` trong `CaiDat`.
 
 ### Tự khởi tạo và nâng cấp database
 
@@ -379,11 +382,26 @@ Phần mềm tự lo toàn bộ việc tạo database, không cần chạy scrip
 
 1. `DatabaseInitializer.EnsureCreated()` chạy khi khởi động: xác định máy chủ SQL Server khả dụng (chuỗi kết nối trong `App.config` → LocalDB → `.\SQLEXPRESS`...) và ghi nhớ vào `%APPDATA%\QuanLyQuanCaPheT1\server.txt`.
 2. Tạo database `QuanLyQuanCaPheT1` nếu chưa có.
-3. Chạy phần tạo bảng ở **mọi lần khởi động** — an toàn nhờ `IF OBJECT_ID(...) IS NULL` và các khối nâng cấp `IF COL_LENGTH(...) IS NULL ALTER TABLE ...` nên máy đã có database cũ vẫn tự bổ sung cột/bảng mới (`Mon.GiaNhap`, `Mon.SoLuongTon`, `KhachHang`, `NhaCungCap`, `PhieuNhap`, `ChiTietPhieuNhap`, `HoaDon.MaKH`, bảng `The`, `HoaDon.MaThe` cùng FK `FK_HoaDon_The` và index `IX_HoaDon_MaThe`...).
+3. Chạy phần tạo bảng ở **mọi lần khởi động** — an toàn nhờ `IF OBJECT_ID(...) IS NULL` và các khối nâng cấp `IF COL_LENGTH(...) IS NULL ALTER TABLE ...` nên máy đã có database cũ vẫn tự bổ sung cột/bảng mới (`Mon.GiaNhap`, `Mon.SoLuongTon`, `KhachHang`, `NhaCungCap`, `PhieuNhap`, `ChiTietPhieuNhap`, `HoaDon.MaKH`, bảng `The`, `HoaDon.MaThe` cùng FK `FK_HoaDon_The` và index `IX_HoaDon_MaThe`, `HoaDon.MaBan` cho phép `NULL` để bán mang về...).
 4. Chỉ chèn dữ liệu mẫu **một lần**: nếu bảng `CaiDat` chưa có khóa `DaKhoiTao` thì chạy phần dữ liệu mẫu trong một transaction và ghi khóa này.
 5. Với database cũ, script tự tạo **20 thẻ số** (nếu chưa có) và gán thẻ cho các hóa đơn còn `Chưa thanh toán` để dữ liệu không bị lệch mô hình. Bàn được suy trạng thái từ thẻ: có thẻ `Đang sử dụng` ⇒ `Đang sử dụng`, ngược lại ⇒ `Trống`.
+6. Với database cũ, script tự bổ sung khu vực và bàn **`Mang đi`** (bàn 0 chỗ, dùng cho hóa đơn mang về) và ghi khóa `SchemaVersion` vào `CaiDat`. Hóa đơn mang về dùng bàn `Mang đi` để truy vấn thống kê theo bàn vẫn dùng `INNER JOIN`; `HoaDon.MaBan = NULL` chỉ dùng khi cần tách hẳn khỏi sơ đồ bàn.
 
 Nếu máy có database tạo từ bản cũ và muốn làm lại từ đầu: xóa database `QuanLyQuanCaPheT1` trong SQL Server (hoặc chạy `DROP DATABASE`) rồi mở lại phần mềm.
+
+#### Quy tắc cập nhật `ScriptDB.sql`
+
+Script chạy theo **hai chế độ khác nhau**, nên mọi thay đổi phải theo đúng 3 quy tắc sau:
+
+| Quy tắc | Lý do |
+| :--- | :--- |
+| **1. Không sửa `CREATE TABLE` của bảng đã tồn tại.** Muốn thêm cột, viết khối nâng cấp ở phần cấu trúc: `IF COL_LENGTH(N'dbo.X', N'Cot') IS NULL ALTER TABLE dbo.X ADD Cot ...` | Phần cấu trúc chạy mỗi lần khởi động và bỏ qua bảng đã có, nên sửa `CREATE TABLE` không tới được máy đã cài |
+| **2. Không thêm dữ liệu mẫu vào phần sau dấu `-- ===== PHAN DU LIEU MAU =====`.** Dữ liệu cần cho database cũ phải viết ở phần cấu trúc với `IF NOT EXISTS (...) INSERT ...` | Phần dữ liệu mẫu chỉ chạy một lần (khóa `DaKhoiTao`); máy đã cài sẽ không nhận dòng mới |
+| **3. Mọi câu lệnh phải idempotent** (chạy lại nhiều lần không lỗi, không nhân đôi dữ liệu) và **tăng `SchemaVersion`** trong `CaiDat` | Phần cấu trúc chạy ở mọi lần mở app; một câu lệnh không idempotent sẽ làm cả 3 máy không vào được phần mềm |
+
+Kiểm tra sau khi sửa: chạy trên **database trắng** (xóa `QuanLyQuanCaPheT1` rồi mở app) và trên **database cũ đang có dữ liệu** (mở app 2 lần liên tiếp), sau đó chạy `--selftest` phải ra `KẾT QUẢ: OK`.
+
+**Ảnh món:** cột `Mon.HinhAnh` lưu **đường dẫn tương đối** tới file ảnh, ví dụ `Images/Mon/ca-phe-sua-da.jpg`; để `NULL` thì giao diện dùng ảnh mặc định. Repo chưa có file ảnh nào — Thành viên 2 thêm thư mục `Images/Mon/` khi làm `frmThucDon` và khai báo `<Content Include="Images\**\*" CopyToOutputDirectory="PreserveNewest" />` trong `.csproj`.
 
 ### Kết nối SQL Server
 
@@ -490,7 +508,61 @@ Nếu phát sinh conflict, đọc và giải quyết từng file, kiểm tra bui
 7. Merge khi code đã build được và không làm hỏng chức năng hiện có.
 8. Cả nhóm lấy bản `develop` mới và kiểm thử tích hợp.
 
-`frmMain` là form điều hướng chính. Các form chức năng được nhúng vào panel nội dung bằng `TopLevel = false`, `FormBorderStyle = None`, `Dock = Fill` và `Show()` để giao diện toàn ứng dụng đồng nhất. Khi thêm form mới, cần bổ sung một mục trong `AddNavButton`, một `case` trong `ShowPage` và cập nhật danh sách ẩn với tài khoản nhân viên (nếu cần).
+`frmMain` là form điều hướng chính. Các form chức năng được nhúng vào panel nội dung bằng `TopLevel = false`, `FormBorderStyle = None`, `Dock = Fill` và `Show()` để giao diện toàn ứng dụng đồng nhất.
+
+`frmMain` chỉ đọc danh sách trang từ `GUI/Navigation/PageCatalog.cs`. Khi thêm form mới, **không sửa `frmMain.cs`**; chỉ thêm một dòng `new PageItem(...)` vào `PageCatalog.Create()`:
+
+```csharp
+new PageItem("Tên trang", () => new frmTenForm(), true),
+```
+
+- Tham số thứ ba `true`: chỉ tài khoản Quản lý thấy.
+- `false`: cả Quản lý và Nhân viên thấy.
+- Form phải có constructor không tham số, hoặc dùng lambda để truyền tham số.
+- Form nên nằm trong namespace `QuanLyQuanCaPhe.GUI.Forms`.
+
+Sau khi thêm, build và kiểm tra: đăng nhập `admin` thấy trang mới; đăng nhập `nhanvien` không thấy nếu đặt `true`; form mở trong panel nội dung, không mở cửa sổ rời.
+
+### 10.1. Phân quyền Quản lý / Nhân viên
+
+Phân quyền gồm hai lớp:
+
+1. **Lớp trang:** `PageCatalog` quyết định ai thấy trang nào qua `ChiQuanLy`.
+2. **Lớp thao tác:** form nào cho nhân viên mở thì chủ form phải ẩn/khóa các nút nhạy cảm và kiểm tra lại trong sự kiện click.
+
+Ma trận đề xuất:
+
+| Chức năng | Quản lý | Nhân viên | Cách thực hiện |
+| :--- | :---: | :---: | :--- |
+| Thực đơn: thêm/sửa/xóa món, sửa giá bán | Có | Không | `ChiQuanLy = true` cho `frmThucDon` |
+| Thẻ số/bàn/khu vực: CRUD | Có | Không | `ChiQuanLy = true` cho `frmQuanLyThe` |
+| Nhà cung cấp | Có | Không | `ChiQuanLy = true` cho `frmNhaCungCap` |
+| Nhập hàng | Có | Không | `ChiQuanLy = true` cho `frmNhapHang` |
+| Nhân viên | Có | Không | `ChiQuanLy = true` cho `frmNhanVien` |
+| Thống kê | Có | Không | `ChiQuanLy = true` cho `frmThongKe` |
+| Bán hàng | Có | Có | `ChiQuanLy = false`; form chỉ đọc giá, không có ô sửa giá |
+| Khách hàng | Có | Có (thêm/sửa/tìm; không xóa) | `ChiQuanLy = false`; ẩn nút xóa khi `!Session.IsQuanLy` |
+| Hóa đơn | Có | Có (xem/in; không hủy) | `ChiQuanLy = false`; ẩn nút hủy khi `!Session.IsQuanLy` |
+| Trang chủ | Có | Có | Luôn hiển thị |
+
+Quy ước:
+
+- **Giá bán chỉ được sửa ở `frmThucDon`.** `frmBanHang` đọc `Mon.Gia` và không có chức năng sửa giá; như vậy nhân viên bán hàng không thể đổi giá.
+- Thêm/sửa/xóa món, loại món, nhà cung cấp, nhân viên, thống kê: chỉ Quản lý.
+- Nhân viên được bán hàng, thêm/sửa/tìm khách hàng, xem/in hóa đơn; không được xóa khách hàng và không được hủy hóa đơn.
+- Nếu một form cho nhân viên mở nhưng có nút nhạy cảm, chủ form phải ẩn nút và kiểm tra lại trong handler:
+
+```csharp
+if (!Session.IsQuanLy)
+{
+    MessageBox.Show("Chỉ quản lý được phép thực hiện thao tác này.",
+        "Không có quyền", MessageBoxButtons.OK, MessageBoxIcon.Warning);
+    return;
+}
+```
+
+- Không nên để tầng `BUS` gọi trực tiếp `Session` (tầng GUI). Nếu cần chặn ở BUS, truyền cờ `isQuanLy` từ form xuống BUS.
+- Ẩn menu chỉ là phân quyền giao diện; với thao tác quan trọng vẫn nên kiểm tra lại trong handler.
 
 ## 11. Quy ước code
 
