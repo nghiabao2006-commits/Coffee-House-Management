@@ -71,7 +71,7 @@ Dự án được chia cho **3 thành viên**. Mỗi thành viên chịu trách 
 - **GUI:**
   - `Program.cs` 
   - `GUI/Session.cs`, `GUI/Theme.cs`, `GUI/Utils.cs`
-  - `GUI/Controls/UiGrid.cs`, `GUI/Controls/BarChart.cs`, `GUI/Controls/BufferedPanel.cs`
+  - `GUI/Controls/UiGrid.cs`, `GUI/Controls/BarChart.cs`, `GUI/Controls/BufferedPanel.cs`, `GUI/Controls/LampRoom.cs`
   - `GUI/Forms/frmDangNhap.cs`, `GUI/Forms/frmKetNoiCSDL.cs`
   - `GUI/Forms/frmMain.cs`
   - `GUI/Forms/frmNhanVien.cs`
@@ -357,21 +357,21 @@ Cả nhóm sử dụng **một database SQL Server có tên `QuanLyQuanCaPheT1`*
 | 1 | `VaiTro` | `MaVaiTro` | — | `TenVaiTro` (`Quản lý`, `Nhân viên`) |
 | 2 | `NhanVien` | `MaNV` (IDENTITY) | `MaVaiTro` → `VaiTro` | `TenNV`, `TenDangNhap` (UQ), `MatKhau` (băm), `DienThoai?`, `NgayVaoLam`, `TrangThai` (`Đang làm`/`Nghỉ việc`) |
 | 3 | `KhuVuc` | `MaKhuVuc` | — | `TenKhuVuc` (UQ) |
-| 4 | `Ban` | `MaBan` | `MaKhuVuc` → `KhuVuc` | `TenBan` (UQ trong khu vực), `SoCho`, `TrangThai` (`Trống`/`Đang sử dụng` — suy ra từ thẻ đang gán) |
+| 4 | `Ban` | `MaBan` | `MaKhuVuc` → `KhuVuc` | `TenBan` (UQ trong khu vực), `SoCho`, `TrangThai` (`Trống`/`Đang sử dụng` — suy ra từ thẻ đang gán); dữ liệu mẫu có 14 bàn + 1 bàn `Mang đi` (0 chỗ) cho hóa đơn mang về |
 | 5 | `The` | `MaThe` (IDENTITY) | `MaBan?` → `Ban` | `SoThe` (UQ), `MaBan?` (UQ khi khác `NULL` — mỗi bàn tối đa một thẻ, `UX_The_MaBan`), `TrangThai` (`Ở quầy`/`Đang sử dụng`), `GhiChu?` |
 | 6 | `LoaiMon` | `MaLoai` | — | `TenLoai` (UQ), `MoTa?` |
-| 7 | `Mon` | `MaMon` | `MaLoai` → `LoaiMon` | `TenMon` (IDX), `Gia >= 0`, `GiaNhap >= 0`, `SoLuongTon >= 0` (mặc định 100), `DonViTinh`, `TrangThai` (1 = đang bán) |
+| 7 | `Mon` | `MaMon` | `MaLoai` → `LoaiMon` | `TenMon` (IDX), `Gia >= 0`, `GiaNhap >= 0`, `SoLuongTon >= 0` (mặc định 100), `DonViTinh`, `TrangThai` (1 = đang bán), `HinhAnh?` (đường dẫn tương đối tới file ảnh) |
 | 8 | `KhachHang` | `MaKH` (IDENTITY) | — | `TenKH` (IDX), `SoDienThoai?` (IDX), `DiaChi?`, `DiemTichLuy >= 0`, `TrangThai` (`Đang hoạt động`/`Ngừng hoạt động`), `NgayTao` |
 | 9 | `NhaCungCap` | `MaNCC` (IDENTITY) | — | `TenNCC`, `DienThoai?`, `DiaChi?`, `GhiChu?`, `TrangThai` (`Đang hợp tác`/`Ngừng hợp tác`), `NgayTao` |
 | 10 | `PhieuNhap` | `MaPN` (IDENTITY) | `MaNCC` → `NhaCungCap`, `MaNV` → `NhanVien` | `NgayNhap` (IDX), `TongTien >= 0`, `TrangThai` (`Chờ xác nhận`/`Đã xác nhận`/`Đã hủy`), `GhiChu?` |
 | 11 | `ChiTietPhieuNhap` | `MaCTPN` (IDENTITY) | `MaPN` → `PhieuNhap` (CASCADE), `MaMon` → `Mon` | `SoLuong > 0`, `DonGiaNhap >= 0`, `ThanhTien` (computed persisted), UQ(`MaPN`, `MaMon`) |
-| 12 | `HoaDon` | `MaHD` (IDENTITY) | `MaBan` → `Ban`, `MaThe?` → `The`, `MaNV` → `NhanVien`, `MaKH?` → `KhachHang` | `NgayLap` (IDX), `MaThe?` (IDX cùng `TrangThai`), `TongTien >= 0`, `GiamGia >= 0`, `ThanhTien` (computed), `PhuongThucThanhToan?` (`Tiền mặt`/`Chuyển khoản`), `TrangThai` (`Chưa thanh toán`/`Đã thanh toán`/`Đã hủy`) |
+| 12 | `HoaDon` | `MaHD` (IDENTITY) | `MaBan?` → `Ban` (`NULL` = hóa đơn mang về), `MaThe?` → `The`, `MaNV` → `NhanVien`, `MaKH?` → `KhachHang` | `NgayLap` (IDX), `MaThe?` (IDX cùng `TrangThai`), `TongTien >= 0`, `GiamGia >= 0`, `ThanhTien` (computed), `PhuongThucThanhToan?` (`Tiền mặt`/`Chuyển khoản`), `TrangThai` (`Chưa thanh toán`/`Đã thanh toán`/`Đã hủy`) |
 | 13 | `ChiTietHoaDon` | `MaCT` (IDENTITY) | `MaHD` → `HoaDon` (CASCADE), `MaMon` → `Mon` | `SoLuong > 0`, `DonGia >= 0`, `ThanhTien` (computed), UQ(`MaHD`, `MaMon`) |
-| 14 | `CaiDat` | `Khoa` | — | `GiaTri` — thông tin quán, khóa `DaKhoiTao` đánh dấu đã chèn dữ liệu mẫu |
+| 14 | `CaiDat` | `Khoa` | — | `GiaTri` — thông tin quán; khóa `DaKhoiTao` đánh dấu đã chèn dữ liệu mẫu, khóa `SchemaVersion` ghi phiên bản cấu trúc |
 
 > Ký hiệu `?` biểu thị cột cho phép `NULL`, `UQ` là `UNIQUE`, `IDX` là `INDEX`, `IDENTITY` là khóa tự tăng.
 
-**Quy tắc quan trọng:** Một người phụ trách quản lý `Database/ScriptDB.sql` (Thành viên 1). Khi cần sửa bảng hoặc cột, phải trao đổi với cả nhóm, cập nhật đồng thời script, tài liệu và các lớp `DTO` rồi thông báo trước khi các thành viên cập nhật code.
+**Quy tắc quan trọng:** Một người phụ trách quản lý `Database/ScriptDB.sql` (Thành viên 1). Khi cần sửa bảng hoặc cột, phải trao đổi với cả nhóm, cập nhật đồng thời script, tài liệu và các lớp `DTO` rồi thông báo trước khi các thành viên cập nhật code. Vì phần cấu trúc chạy ở mọi lần khởi động còn phần dữ liệu mẫu chỉ chạy một lần, mọi thay đổi phải idempotent (`IF COL_LENGTH(...) IS NULL`, `IF NOT EXISTS (...)`) và tăng khóa `SchemaVersion` trong `CaiDat`.
 
 ### Tự khởi tạo và nâng cấp database
 
@@ -379,11 +379,26 @@ Phần mềm tự lo toàn bộ việc tạo database, không cần chạy scrip
 
 1. `DatabaseInitializer.EnsureCreated()` chạy khi khởi động: xác định máy chủ SQL Server khả dụng (chuỗi kết nối trong `App.config` → LocalDB → `.\SQLEXPRESS`...) và ghi nhớ vào `%APPDATA%\QuanLyQuanCaPheT1\server.txt`.
 2. Tạo database `QuanLyQuanCaPheT1` nếu chưa có.
-3. Chạy phần tạo bảng ở **mọi lần khởi động** — an toàn nhờ `IF OBJECT_ID(...) IS NULL` và các khối nâng cấp `IF COL_LENGTH(...) IS NULL ALTER TABLE ...` nên máy đã có database cũ vẫn tự bổ sung cột/bảng mới (`Mon.GiaNhap`, `Mon.SoLuongTon`, `KhachHang`, `NhaCungCap`, `PhieuNhap`, `ChiTietPhieuNhap`, `HoaDon.MaKH`, bảng `The`, `HoaDon.MaThe` cùng FK `FK_HoaDon_The` và index `IX_HoaDon_MaThe`...).
+3. Chạy phần tạo bảng ở **mọi lần khởi động** — an toàn nhờ `IF OBJECT_ID(...) IS NULL` và các khối nâng cấp `IF COL_LENGTH(...) IS NULL ALTER TABLE ...` nên máy đã có database cũ vẫn tự bổ sung cột/bảng mới (`Mon.GiaNhap`, `Mon.SoLuongTon`, `KhachHang`, `NhaCungCap`, `PhieuNhap`, `ChiTietPhieuNhap`, `HoaDon.MaKH`, bảng `The`, `HoaDon.MaThe` cùng FK `FK_HoaDon_The` và index `IX_HoaDon_MaThe`, `HoaDon.MaBan` cho phép `NULL` để bán mang về...).
 4. Chỉ chèn dữ liệu mẫu **một lần**: nếu bảng `CaiDat` chưa có khóa `DaKhoiTao` thì chạy phần dữ liệu mẫu trong một transaction và ghi khóa này.
 5. Với database cũ, script tự tạo **20 thẻ số** (nếu chưa có) và gán thẻ cho các hóa đơn còn `Chưa thanh toán` để dữ liệu không bị lệch mô hình. Bàn được suy trạng thái từ thẻ: có thẻ `Đang sử dụng` ⇒ `Đang sử dụng`, ngược lại ⇒ `Trống`.
+6. Với database cũ, script tự bổ sung khu vực và bàn **`Mang đi`** (bàn 0 chỗ, dùng cho hóa đơn mang về) và ghi khóa `SchemaVersion` vào `CaiDat`. Hóa đơn mang về dùng bàn `Mang đi` để truy vấn thống kê theo bàn vẫn dùng `INNER JOIN`; `HoaDon.MaBan = NULL` chỉ dùng khi cần tách hẳn khỏi sơ đồ bàn.
 
 Nếu máy có database tạo từ bản cũ và muốn làm lại từ đầu: xóa database `QuanLyQuanCaPheT1` trong SQL Server (hoặc chạy `DROP DATABASE`) rồi mở lại phần mềm.
+
+#### Quy tắc cập nhật `ScriptDB.sql`
+
+Script chạy theo **hai chế độ khác nhau**, nên mọi thay đổi phải theo đúng 3 quy tắc sau:
+
+| Quy tắc | Lý do |
+| :--- | :--- |
+| **1. Không sửa `CREATE TABLE` của bảng đã tồn tại.** Muốn thêm cột, viết khối nâng cấp ở phần cấu trúc: `IF COL_LENGTH(N'dbo.X', N'Cot') IS NULL ALTER TABLE dbo.X ADD Cot ...` | Phần cấu trúc chạy mỗi lần khởi động và bỏ qua bảng đã có, nên sửa `CREATE TABLE` không tới được máy đã cài |
+| **2. Không thêm dữ liệu mẫu vào phần sau dấu `-- ===== PHAN DU LIEU MAU =====`.** Dữ liệu cần cho database cũ phải viết ở phần cấu trúc với `IF NOT EXISTS (...) INSERT ...` | Phần dữ liệu mẫu chỉ chạy một lần (khóa `DaKhoiTao`); máy đã cài sẽ không nhận dòng mới |
+| **3. Mọi câu lệnh phải idempotent** (chạy lại nhiều lần không lỗi, không nhân đôi dữ liệu) và **tăng `SchemaVersion`** trong `CaiDat` | Phần cấu trúc chạy ở mọi lần mở app; một câu lệnh không idempotent sẽ làm cả 3 máy không vào được phần mềm |
+
+Kiểm tra sau khi sửa: chạy trên **database trắng** (xóa `QuanLyQuanCaPheT1` rồi mở app) và trên **database cũ đang có dữ liệu** (mở app 2 lần liên tiếp), sau đó chạy `--selftest` phải ra `KẾT QUẢ: OK`.
+
+**Ảnh món:** cột `Mon.HinhAnh` lưu **đường dẫn tương đối** tới file ảnh, ví dụ `Images/Mon/ca-phe-sua-da.jpg`; để `NULL` thì giao diện dùng ảnh mặc định. Repo chưa có file ảnh nào — Thành viên 2 thêm thư mục `Images/Mon/` khi làm `frmThucDon` và khai báo `<Content Include="Images\**\*" CopyToOutputDirectory="PreserveNewest" />` trong `.csproj`.
 
 ### Kết nối SQL Server
 
