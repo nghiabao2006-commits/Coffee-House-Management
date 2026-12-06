@@ -104,6 +104,8 @@ BEGIN
         DonViTinh NVARCHAR(20) NOT NULL CONSTRAINT DF_Mon_DonViTinh DEFAULT (N'Ly'),
         TrangThai BIT NOT NULL CONSTRAINT DF_Mon_TrangThai DEFAULT (1),
         MoTa NVARCHAR(200) NULL,
+        -- Đường dẫn tương đối tới file ảnh, ví dụ N'Images/Mon/ca-phe-sua-da.jpg'. NULL = dùng ảnh mặc định.
+        HinhAnh NVARCHAR(260) NULL,
         CONSTRAINT FK_Mon_LoaiMon FOREIGN KEY (MaLoai) REFERENCES dbo.LoaiMon (MaLoai)
     );
     CREATE INDEX IX_Mon_MaLoai ON dbo.Mon (MaLoai);
@@ -117,6 +119,8 @@ IF COL_LENGTH(N'dbo.Mon', N'GiaNhap') IS NULL
 IF COL_LENGTH(N'dbo.Mon', N'SoLuongTon') IS NULL
     ALTER TABLE dbo.Mon ADD SoLuongTon INT NOT NULL
         CONSTRAINT DF_Mon_SoLuongTon DEFAULT (100);
+IF COL_LENGTH(N'dbo.Mon', N'HinhAnh') IS NULL
+    ALTER TABLE dbo.Mon ADD HinhAnh NVARCHAR(260) NULL;
 GO
 
 IF OBJECT_ID(N'dbo.HoaDon', N'U') IS NULL
@@ -124,7 +128,7 @@ BEGIN
     CREATE TABLE dbo.HoaDon
     (
         MaHD INT IDENTITY(1, 1) NOT NULL CONSTRAINT PK_HoaDon PRIMARY KEY,
-        MaBan INT NOT NULL,
+        MaBan INT NULL,          -- NULL = hóa đơn mang về, không gắn bàn thật
         MaNV INT NOT NULL,
         NgayLap DATETIME NOT NULL CONSTRAINT DF_HoaDon_NgayLap DEFAULT (GETDATE()),
         NgayThanhToan DATETIME NULL,
@@ -157,6 +161,24 @@ GO
 
 IF NOT EXISTS (SELECT 1 FROM sys.indexes WHERE name = N'IX_HoaDon_MaThe')
     CREATE INDEX IX_HoaDon_MaThe ON dbo.HoaDon (MaThe, TrangThai);
+GO
+
+-- Cho phép hóa đơn mang về: MaBan được phép NULL (nâng cấp an toàn cho DB đã có).
+-- Phải bỏ index trên cột trước khi đổi thuộc tính, sau đó tạo lại.
+IF EXISTS (SELECT 1 FROM sys.columns
+           WHERE object_id = OBJECT_ID(N'dbo.HoaDon')
+             AND name = N'MaBan'
+             AND is_nullable = 0)
+BEGIN
+    IF EXISTS (SELECT 1 FROM sys.indexes
+               WHERE object_id = OBJECT_ID(N'dbo.HoaDon')
+                 AND name = N'IX_HoaDon_MaBan')
+        DROP INDEX IX_HoaDon_MaBan ON dbo.HoaDon;
+
+    ALTER TABLE dbo.HoaDon ALTER COLUMN MaBan INT NULL;
+
+    CREATE INDEX IX_HoaDon_MaBan ON dbo.HoaDon (MaBan, TrangThai);
+END
 GO
 
 IF OBJECT_ID(N'dbo.ChiTietHoaDon', N'U') IS NULL
@@ -337,6 +359,31 @@ SET GiaNhap = CAST(Gia * 0.6 AS DECIMAL(18, 0))
 WHERE GiaNhap = 0;
 GO
 
+-- Phiên bản cấu trúc CSDL. Tăng số này mỗi khi ScriptDB.sql đổi cấu trúc.
+--   1 = bản M1 gốc
+--   2 = cho phép hóa đơn mang về (MaBan NULL) + khu vực/bàn "Mang đi"
+--   3 = thêm cột Mon.HinhAnh (đường dẫn ảnh món)
+IF NOT EXISTS (SELECT 1 FROM dbo.CaiDat WHERE Khoa = N'SchemaVersion')
+    INSERT INTO dbo.CaiDat (Khoa, GiaTri) VALUES (N'SchemaVersion', N'3');
+ELSE
+    UPDATE dbo.CaiDat SET GiaTri = N'3' WHERE Khoa = N'SchemaVersion' AND GiaTri <> N'3';
+GO
+
+-- Khu vực và bàn dành cho hóa đơn mang về.
+-- Chỉ chạy khi CSDL đã có dữ liệu mẫu; lần khởi tạo đầu tiên thì phần dữ liệu mẫu bên dưới lo.
+IF EXISTS (SELECT 1 FROM dbo.CaiDat WHERE Khoa = N'DaKhoiTao')
+BEGIN
+    IF NOT EXISTS (SELECT 1 FROM dbo.KhuVuc WHERE TenKhuVuc = N'Mang đi')
+        INSERT INTO dbo.KhuVuc (TenKhuVuc, MoTa)
+        VALUES (N'Mang đi', N'Hóa đơn mang về, không dùng bàn thật');
+
+    IF NOT EXISTS (SELECT 1 FROM dbo.Ban WHERE TenBan = N'Mang đi')
+        INSERT INTO dbo.Ban (TenBan, MaKhuVuc, SoCho, TrangThai)
+        SELECT N'Mang đi', MaKhuVuc, 0, N'Trống'
+        FROM dbo.KhuVuc WHERE TenKhuVuc = N'Mang đi';
+END
+GO
+
 -- ===== PHAN DU LIEU MAU =====
 
 SET NOCOUNT ON;
@@ -379,9 +426,9 @@ BEGIN
     -- Tất cả tài khoản mẫu đều dùng mật khẩu: 123456
     INSERT INTO dbo.NhanVien (TenNV, TenDangNhap, MatKhau, MaVaiTro, DienThoai, DiaChi, NgayVaoLam, TrangThai)
     VALUES
-    (N'Nguyễn Văn An', 'admin', '8d969eef6ecad3c29a3a629280e686cf0c3f5d5a86aff3ca12020c923adc6c92', @VaiTroQuanLy, '0901234567', N'12 Nguyễn Huệ, Quận 1', '2024-01-15', N'Đang làm'),
-    (N'Trần Thị Bình', 'nhanvien', '8d969eef6ecad3c29a3a629280e686cf0c3f5d5a86aff3ca12020c923adc6c92', @VaiTroNhanVien, '0912345678', N'45 Lê Lợi, Quận 1', '2024-03-01', N'Đang làm'),
-    (N'Lê Minh Châu', 'nhanvien2', '8d969eef6ecad3c29a3a629280e686cf0c3f5d5a86aff3ca12020c923adc6c92', @VaiTroNhanVien, '0923456789', N'78 Hai Bà Trưng, Quận 3', '2025-02-10', N'Đang làm');
+    (N'Hoàng Nghĩa Bảo', 'admin', '8d969eef6ecad3c29a3a629280e686cf0c3f5d5a86aff3ca12020c923adc6c92', @VaiTroQuanLy, '0901234567', N'12 Nguyễn Huệ, Quận 1', '2024-01-15', N'Đang làm'),
+    (N'Đặng Cao Thành Đạt', 'nhanvien', '8d969eef6ecad3c29a3a629280e686cf0c3f5d5a86aff3ca12020c923adc6c92', @VaiTroNhanVien, '0912345678', N'45 Lê Lợi, Quận 1', '2024-03-01', N'Đang làm'),
+    (N'Phạm Tuấn Thành', 'nhanvien2', '8d969eef6ecad3c29a3a629280e686cf0c3f5d5a86aff3ca12020c923adc6c92', @VaiTroNhanVien, '0923456789', N'78 Hai Bà Trưng, Quận 3', '2025-02-10', N'Đang làm');
 END
 
 IF NOT EXISTS (SELECT 1 FROM dbo.KhuVuc)
@@ -523,3 +570,13 @@ END
 UPDATE dbo.Mon
 SET GiaNhap = CAST(Gia * 0.6 AS DECIMAL(18, 0))
 WHERE GiaNhap = 0;
+
+-- Khu vực và bàn dành cho hóa đơn mang về (hóa đơn không gắn bàn thật).
+IF NOT EXISTS (SELECT 1 FROM dbo.KhuVuc WHERE TenKhuVuc = N'Mang đi')
+    INSERT INTO dbo.KhuVuc (TenKhuVuc, MoTa)
+    VALUES (N'Mang đi', N'Hóa đơn mang về, không dùng bàn thật');
+
+IF NOT EXISTS (SELECT 1 FROM dbo.Ban WHERE TenBan = N'Mang đi')
+    INSERT INTO dbo.Ban (TenBan, MaKhuVuc, SoCho, TrangThai)
+    SELECT N'Mang đi', MaKhuVuc, 0, N'Trống'
+    FROM dbo.KhuVuc WHERE TenKhuVuc = N'Mang đi';
