@@ -379,9 +379,9 @@ BEGIN
     -- Tất cả tài khoản mẫu đều dùng mật khẩu: 123456
     INSERT INTO dbo.NhanVien (TenNV, TenDangNhap, MatKhau, MaVaiTro, DienThoai, DiaChi, NgayVaoLam, TrangThai)
     VALUES
-    (N'Nguyễn Văn An', 'admin', '8d969eef6ecad3c29a3a629280e686cf0c3f5d5a86aff3ca12020c923adc6c92', @VaiTroQuanLy, '0901234567', N'12 Nguyễn Huệ, Quận 1', '2024-01-15', N'Đang làm'),
-    (N'Trần Thị Bình', 'nhanvien', '8d969eef6ecad3c29a3a629280e686cf0c3f5d5a86aff3ca12020c923adc6c92', @VaiTroNhanVien, '0912345678', N'45 Lê Lợi, Quận 1', '2024-03-01', N'Đang làm'),
-    (N'Lê Minh Châu', 'nhanvien2', '8d969eef6ecad3c29a3a629280e686cf0c3f5d5a86aff3ca12020c923adc6c92', @VaiTroNhanVien, '0923456789', N'78 Hai Bà Trưng, Quận 3', '2025-02-10', N'Đang làm');
+    (N'Hoàng Nghĩa Bảo', 'admin', '8d969eef6ecad3c29a3a629280e686cf0c3f5d5a86aff3ca12020c923adc6c92', @VaiTroQuanLy, '0901234567', N'12 Nguyễn Huệ, Quận 1', '2024-01-15', N'Đang làm'),
+    (N'Đặng Cao Thành Đạt', 'nhanvien', '8d969eef6ecad3c29a3a629280e686cf0c3f5d5a86aff3ca12020c923adc6c92', @VaiTroNhanVien, '0912345678', N'45 Lê Lợi, Quận 1', '2024-03-01', N'Đang làm'),
+    (N'Phạm Tuấn Thành', 'nhanvien2', '8d969eef6ecad3c29a3a629280e686cf0c3f5d5a86aff3ca12020c923adc6c92', @VaiTroNhanVien, '0923456789', N'78 Hai Bà Trưng, Quận 3', '2025-02-10', N'Đang làm');
 END
 
 IF NOT EXISTS (SELECT 1 FROM dbo.KhuVuc)
