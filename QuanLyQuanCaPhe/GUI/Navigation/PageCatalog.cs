@@ -17,11 +17,13 @@ namespace QuanLyQuanCaPhe.GUI.Navigation
                 // Không đăng ký "Trang chủ" tại đây; frmMain tự dựng trang chủ.
 
                 // M2 - Thành viên 2
+                new PageItem("Thực đơn", () => new frmThucDon(), true),
+                new PageItem("Quản lý thẻ & Bàn", () => new frmQuanLyThe(), true),
                 // new PageItem("Thực đơn", () => new frmThucDon(), true),
                 // new PageItem("Quản lý thẻ & Bàn", () => new frmQuanLyThe(), true),
 
                 // M3 - Thành viên 2
-                // new PageItem("Nhà cung cấp", () => new frmNhaCungCap(), true),
+                new PageItem("Nhà cung cấp", () => new frmNhaCungCap(), true),
 
                 // M4 - Thành viên 3
                 // new PageItem("Khách hàng", () => new frmKhachHang(), false),
