@@ -44,18 +44,37 @@ namespace QuanLyQuanCaPhe.DAL
         // ----------------------------------------------------------
         // Thêm mới
         // ----------------------------------------------------------
-
         public int Insert(BanDTO dto)
         {
-            string sql = "INSERT INTO Ban (TenBan, MaKhuVuc, SoCho, TrangThai) VALUES (@TenBan, @MaKhuVuc, @SoCho, N'Trống')";
-            return DatabaseHelper.Execute(sql, new SqlParameter("@TenBan", dto.TenBan), new SqlParameter("@MaKhuVuc", dto.MaKhuVuc), new SqlParameter("@SoCho", dto.SoCho));
+            string sql = "INSERT INTO Ban (TenBan, MaKhuVuc, SoCho, TrangThai) VALUES (@TenBan, @MaKhuVuc, @SoCho, @TrangThai)";
+            return DatabaseHelper.Execute(sql,
+                new SqlParameter("@TenBan", dto.TenBan),
+                new SqlParameter("@MaKhuVuc", dto.MaKhuVuc),
+                new SqlParameter("@SoCho", dto.SoCho),
+                new SqlParameter("@TrangThai", string.IsNullOrWhiteSpace(dto.TrangThai) ? "Trống" : dto.TrangThai));
         }
 
         public int Update(BanDTO dto)
         {
-            string sql = "UPDATE Ban SET TenBan = @TenBan, MaKhuVuc = @MaKhuVuc, SoCho = @SoCho WHERE MaBan = @MaBan";
-            return DatabaseHelper.Execute(sql, new SqlParameter("@TenBan", dto.TenBan), new SqlParameter("@MaKhuVuc", dto.MaKhuVuc), new SqlParameter("@SoCho", dto.SoCho), new SqlParameter("@MaBan", dto.MaBan));
+            string sql = "UPDATE Ban SET TenBan = @TenBan, MaKhuVuc = @MaKhuVuc, SoCho = @SoCho, TrangThai = @TrangThai WHERE MaBan = @MaBan";
+            return DatabaseHelper.Execute(sql,
+                new SqlParameter("@TenBan", dto.TenBan),
+                new SqlParameter("@MaKhuVuc", dto.MaKhuVuc),
+                new SqlParameter("@SoCho", dto.SoCho),
+                new SqlParameter("@TrangThai", string.IsNullOrWhiteSpace(dto.TrangThai) ? "Trống" : dto.TrangThai),
+                new SqlParameter("@MaBan", dto.MaBan));
         }
+        //public int Insert(BanDTO dto)
+        //{
+        //    string sql = "INSERT INTO Ban (TenBan, MaKhuVuc, SoCho, TrangThai) VALUES (@TenBan, @MaKhuVuc, @SoCho, N'Trống')";
+        //    return DatabaseHelper.Execute(sql, new SqlParameter("@TenBan", dto.TenBan), new SqlParameter("@MaKhuVuc", dto.MaKhuVuc), new SqlParameter("@SoCho", dto.SoCho));
+        //}
+
+        //public int Update(BanDTO dto)
+        //{
+        //    string sql = "UPDATE Ban SET TenBan = @TenBan, MaKhuVuc = @MaKhuVuc, SoCho = @SoCho WHERE MaBan = @MaBan";
+        //    return DatabaseHelper.Execute(sql, new SqlParameter("@TenBan", dto.TenBan), new SqlParameter("@MaKhuVuc", dto.MaKhuVuc), new SqlParameter("@SoCho", dto.SoCho), new SqlParameter("@MaBan", dto.MaBan));
+        //}
         //public int Insert(BanDTO dto)
         //{
         //    const string sql = @"

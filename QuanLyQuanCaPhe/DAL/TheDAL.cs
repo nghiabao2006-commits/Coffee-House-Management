@@ -89,12 +89,26 @@ namespace QuanLyQuanCaPhe.DAL
         // ----------------------------------------------------------
         public int Delete(int maThe)
         {
-            const string sql = "DELETE FROM The WHERE MaThe = @Ma";
+            const string sql = @"
+        SET XACT_ABORT ON;
+        BEGIN TRAN;
+            UPDATE Ban SET TrangThai = N'Trống'
+            WHERE MaBan = (SELECT MaBan FROM The WHERE MaThe = @Ma);
+            DELETE FROM The WHERE MaThe = @Ma;
+        COMMIT;";
             return DatabaseHelper.Execute(sql, new[]
             {
-                new SqlParameter("@Ma", maThe)
-            });
+        new SqlParameter("@Ma", maThe)
+    });
         }
+        //public int Delete(int maThe)
+        //{
+        //    const string sql = "DELETE FROM The WHERE MaThe = @Ma";
+        //    return DatabaseHelper.Execute(sql, new[]
+        //    {
+        //        new SqlParameter("@Ma", maThe)
+        //    });
+        //}
 
         // ----------------------------------------------------------
         // Gán thẻ cho bàn — đặt trạng thái 'Đang sử dụng'

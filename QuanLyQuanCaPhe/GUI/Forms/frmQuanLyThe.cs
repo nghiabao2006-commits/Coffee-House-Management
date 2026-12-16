@@ -4,13 +4,37 @@ using System;
 using System.Data;
 using System.Drawing;
 using System.Windows.Forms;
+using System.Linq;
 
 namespace QuanLyQuanCaPhe.GUI.Forms
 {
     public class frmQuanLyThe : Form
     {
+        // Chỉ cho nhập chữ số 0-9 (chặn cả khi gõ lẫn khi dán)
+        private static void ChiNhapSo(TextBox txt, int maxLength)
+        {
+            txt.MaxLength = maxLength;
+
+            txt.KeyPress += (s, e) =>
+            {
+                if (!char.IsControl(e.KeyChar) && !(e.KeyChar >= '0' && e.KeyChar <= '9'))
+                    e.Handled = true;
+            };
+
+            txt.TextChanged += (s, e) =>
+            {
+                string sach = new string(txt.Text.Where(c => c >= '0' && c <= '9').ToArray());
+                if (sach != txt.Text)
+                {
+                    int vt = txt.SelectionStart;
+                    txt.Text = sach;
+                    txt.SelectionStart = Math.Min(vt, txt.Text.Length);
+                }
+            };
+        }
         private readonly TheBUS _theBus = new();
         private readonly BanBUS _banBus = new();
+
         private readonly KhuVucBUS _khuVucBus = new();
 
         private TabControl _tabs;
@@ -25,7 +49,7 @@ namespace QuanLyQuanCaPhe.GUI.Forms
         // --- Tab Bàn ---
         private DataGridView _gridBan;
         private TextBox _txtTenBan, _txtSoCho;
-        private ComboBox _cboKhuVucBan;
+        private ComboBox _cboKhuVucBan, _cboTrangThaiBan;   // ĐÚNG
         private Button _btnThemBan, _btnSuaBan, _btnXoaBan;
         private int _selectedMaBan = -1;
 
@@ -73,6 +97,7 @@ namespace QuanLyQuanCaPhe.GUI.Forms
             var pnlInput = Theme.CreateCard(); pnlInput.Dock = DockStyle.Top; pnlInput.Height = 120;
 
             _txtSoThe = Theme.CreateTextBox(); _txtSoThe.Location = new Point(20, 20); _txtSoThe.Width = 120;
+            ChiNhapSo(_txtSoThe, 5);
             _txtGhiChuThe = Theme.CreateTextBox(); _txtGhiChuThe.Location = new Point(160, 20); _txtGhiChuThe.Width = 250;
             _cboTrangThaiThe = new ComboBox { Location = new Point(430, 20), Width = 150, DropDownStyle = ComboBoxStyle.DropDownList };
             _cboTrangThaiThe.Items.AddRange(new object[] { "Ở quầy", "Đang sử dụng" }); _cboTrangThaiThe.SelectedIndex = 0;
@@ -140,7 +165,7 @@ namespace QuanLyQuanCaPhe.GUI.Forms
             {
                 var res = _theBus.Xoa(_selectedMaThe);
                 MessageBox.Show(res.Msg, "Thông báo", MessageBoxButtons.OK, res.Ok ? MessageBoxIcon.Information : MessageBoxIcon.Error);
-                if (res.Ok) LoadThe();
+                if (res.Ok) LoadAllData();   // trước đây là LoadThe();
             }
         }
 
@@ -181,8 +206,13 @@ namespace QuanLyQuanCaPhe.GUI.Forms
             var pnlInput = Theme.CreateCard(); pnlInput.Dock = DockStyle.Top; pnlInput.Height = 120;
 
             _txtTenBan = Theme.CreateTextBox(); _txtTenBan.Location = new Point(20, 20); _txtTenBan.Width = 150;
+            
             _txtSoCho = Theme.CreateTextBox(); _txtSoCho.Location = new Point(190, 20); _txtSoCho.Width = 80;
+            ChiNhapSo(_txtSoCho, 3);
             _cboKhuVucBan = new ComboBox { Location = new Point(290, 20), Width = 200, DropDownStyle = ComboBoxStyle.DropDownList };
+            _cboTrangThaiBan = new ComboBox { Location = new Point(510, 20), Width = 150, DropDownStyle = ComboBoxStyle.DropDownList };
+            _cboTrangThaiBan.Items.AddRange(new object[] { "Trống", "Đang sử dụng", "Đã đặt" });
+            _cboTrangThaiBan.SelectedIndex = 0;
 
             _btnThemBan = Theme.CreateButton("Thêm", true); _btnThemBan.Location = new Point(20, 60); _btnThemBan.Click += BtnThemBan_Click;
             _btnSuaBan = Theme.CreateButton("Sửa", false); _btnSuaBan.Location = new Point(120, 60); _btnSuaBan.Click += BtnSuaBan_Click;
@@ -192,6 +222,7 @@ namespace QuanLyQuanCaPhe.GUI.Forms
                 CreateLabel("Tên bàn", 20, 0), _txtTenBan,
                 CreateLabel("Số chỗ", 190, 0), _txtSoCho,
                 CreateLabel("Khu vực", 290, 0), _cboKhuVucBan,
+                CreateLabel("Trạng thái", 510, 0), _cboTrangThaiBan,   // THÊM
                 _btnThemBan, _btnSuaBan, _btnXoaBan
             });
 
@@ -214,7 +245,7 @@ namespace QuanLyQuanCaPhe.GUI.Forms
             if (_gridBan.Columns["MaKhuVuc"] != null) _gridBan.Columns["MaKhuVuc"].Visible = false;
             _gridBan.ClearSelection();
             _selectedMaBan = -1;
-            _txtTenBan.Clear(); _txtSoCho.Clear();
+            _txtTenBan.Clear(); _txtSoCho.Clear(); _cboTrangThaiBan.SelectedIndex = 0;
         }
 
         private void ChonBan(DataGridViewRow row)
@@ -227,12 +258,26 @@ namespace QuanLyQuanCaPhe.GUI.Forms
                 _txtSoCho.Text = row.Cells["SoCho"].Value?.ToString();
 
             _cboKhuVucBan.SelectedValue = row.Cells["MaKhuVuc"].Value;
+            if (_gridBan.Columns.Contains("TrangThai"))
+            {
+                string tt = row.Cells["TrangThai"].Value?.ToString();
+                int idx = _cboTrangThaiBan.Items.IndexOf(tt);
+                _cboTrangThaiBan.SelectedIndex = idx >= 0 ? idx : 0;
+            }
         }
 
         private void BtnThemBan_Click(object sender, EventArgs e)
         {
             if (_cboKhuVucBan.SelectedValue == null) { MessageBox.Show("Chưa có khu vực!"); return; }
-            var dto = new BanDTO { TenBan = _txtTenBan.Text, SoCho = int.TryParse(_txtSoCho.Text, out int sc) ? sc : 0, MaKhuVuc = (int)_cboKhuVucBan.SelectedValue };
+
+            var dto = new BanDTO
+            {
+                TenBan = _txtTenBan.Text,
+                SoCho = int.TryParse(_txtSoCho.Text, out int sc) ? sc : 0,
+                MaKhuVuc = (int)_cboKhuVucBan.SelectedValue,
+                TrangThai = _cboTrangThaiBan.Text
+            };
+
             var res = _banBus.Them(dto);
             MessageBox.Show(res.Msg);
             if (res.Ok) LoadBan();
@@ -241,11 +286,39 @@ namespace QuanLyQuanCaPhe.GUI.Forms
         private void BtnSuaBan_Click(object sender, EventArgs e)
         {
             if (_selectedMaBan == -1) return;
-            var dto = new BanDTO { MaBan = _selectedMaBan, TenBan = _txtTenBan.Text, SoCho = int.TryParse(_txtSoCho.Text, out int sc) ? sc : 0, MaKhuVuc = (int)_cboKhuVucBan.SelectedValue };
+
+            var dto = new BanDTO
+            {
+                MaBan = _selectedMaBan,
+                TenBan = _txtTenBan.Text,
+                SoCho = int.TryParse(_txtSoCho.Text, out int sc) ? sc : 0,
+                MaKhuVuc = (int)_cboKhuVucBan.SelectedValue,
+                TrangThai = _cboTrangThaiBan.Text
+            };
+
             var res = _banBus.Sua(dto);
             MessageBox.Show(res.Msg);
             if (res.Ok) LoadBan();
         }
+        //private void BtnThemBan_Click(object sender, EventArgs e)
+        //{
+        //    if (_cboKhuVucBan.SelectedValue == null) { MessageBox.Show("Chưa có khu vực!"); return; }
+        //    var dto = new BanDTO { TenBan = _txtTenBan.Text, SoCho = int.TryParse(_txtSoCho.Text, out int sc) ? sc : 0, MaKhuVuc = (int)_cboKhuVucBan.SelectedValue };
+        //    var res = _banBus.Them(dto);
+        //    var dto = new BanDTO { ..., MaKhuVuc = (int)_cboKhuVucBan.SelectedValue, TrangThai = _cboTrangThaiBan.Text };
+        //    MessageBox.Show(res.Msg);
+        //    if (res.Ok) LoadBan();
+        //}
+
+        //private void BtnSuaBan_Click(object sender, EventArgs e)
+        //{
+        //    if (_selectedMaBan == -1) return;
+        //    var dto = new BanDTO { MaBan = _selectedMaBan, TenBan = _txtTenBan.Text, SoCho = int.TryParse(_txtSoCho.Text, out int sc) ? sc : 0, MaKhuVuc = (int)_cboKhuVucBan.SelectedValue };
+        //    var res = _banBus.Sua(dto);
+        //    var dto = new BanDTO { ..., MaKhuVuc = (int)_cboKhuVucBan.SelectedValue, TrangThai = _cboTrangThaiBan.Text };
+        //    MessageBox.Show(res.Msg);
+        //    if (res.Ok) LoadBan();
+        //}
 
         private void BtnXoaBan_Click(object sender, EventArgs e)
         {

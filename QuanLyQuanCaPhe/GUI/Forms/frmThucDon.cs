@@ -5,11 +5,34 @@ using System;
 using System.Data;
 using System.Drawing;
 using System.Windows.Forms;
+using System.Linq;
 
 namespace QuanLyQuanCaPhe.GUI.Forms
 {
     public class frmThucDon : Form
     {
+        // Chỉ cho nhập chữ số 0-9 (chặn cả khi gõ lẫn khi dán)
+        private static void ChiNhapSo(TextBox txt, int maxLength)
+        {
+            txt.MaxLength = maxLength;
+
+            txt.KeyPress += (s, e) =>
+            {
+                if (!char.IsControl(e.KeyChar) && !(e.KeyChar >= '0' && e.KeyChar <= '9'))
+                    e.Handled = true;
+            };
+
+            txt.TextChanged += (s, e) =>
+            {
+                string sach = new string(txt.Text.Where(c => c >= '0' && c <= '9').ToArray());
+                if (sach != txt.Text)
+                {
+                    int vt = txt.SelectionStart;
+                    txt.Text = sach;
+                    txt.SelectionStart = Math.Min(vt, txt.Text.Length);
+                }
+            };
+        }
         // ---------- BUS ----------
         private readonly MonBUS _monBUS = new MonBUS();
         private readonly LoaiMonBUS _loaiMonBUS = new LoaiMonBUS();
@@ -94,6 +117,9 @@ namespace QuanLyQuanCaPhe.GUI.Forms
             AddLabeledInput(pnlInput, "Đơn vị tính:", _txtDvt, 15, 55, 300);
             AddLabeledInput(pnlInput, "Giá nhập:", _txtGiaNhap, 430, 55, 220);
             AddLabeledInput(pnlInput, "Tồn kho:", _txtTonKho, 770, 55, 180);
+            ChiNhapSo(_txtGia, 9);
+            ChiNhapSo(_txtGiaNhap, 9);
+            ChiNhapSo(_txtTonKho, 6);
 
             AddLabeledInput(pnlInput, "Mô tả:", _txtMoTaMon, 15, 95, 635);
 
@@ -254,13 +280,34 @@ namespace QuanLyQuanCaPhe.GUI.Forms
                 _gridMon.DataSource = _monBUS.Search(_txtTimKiemMon.Text.Trim());
 
                 HideCol(_gridMon, "MaMon", "MaLoai", "HinhAnh");
-                SetCol(_gridMon, "TenMon", "Tên món", 25);
-                SetCol(_gridMon, "TenLoai", "Loại món", 18);
-                SetCol(_gridMon, "Gia", "Giá", 15);
-                SetCol(_gridMon, "DonViTinh", "ĐVT", 10);
-                SetCol(_gridMon, "TonKho", "Tồn kho", 10);
-                SetCol(_gridMon, "SoLuongTon", "Tồn kho", 10);
-                SetCol(_gridMon, "TrangThai", "Còn bán", 10);
+
+                SetCol(_gridMon, "TenMon", "Tên món", 22);
+                SetCol(_gridMon, "TenLoai", "Loại món", 17);
+                SetCol(_gridMon, "Gia", "Giá bán", 10);
+                SetCol(_gridMon, "GiaNhap", "Giá nhập", 10);   // THÊM MỚI
+                SetCol(_gridMon, "TonKho", "Tồn kho", 9);
+                SetCol(_gridMon, "SoLuongTon", "Tồn kho", 9);
+                SetCol(_gridMon, "DonViTinh", "ĐVT", 8);
+                SetCol(_gridMon, "TrangThai", "Còn bán", 9);
+                SetCol(_gridMon, "MoTa", "Mô tả", 30);   // THÊM MỚI
+
+                // Format tiền cho cả giá bán và giá nhập
+                foreach (var c in new[] { "Gia", "GiaNhap" })
+                {
+                    if (_gridMon.Columns.Contains(c))
+                    {
+                        _gridMon.Columns[c]!.DefaultCellStyle.Format = "N0";
+                        _gridMon.Columns[c]!.DefaultCellStyle.Alignment = DataGridViewContentAlignment.MiddleRight;
+                    }
+                }
+                //HideCol(_gridMon, "MaMon", "MaLoai", "HinhAnh");
+                //SetCol(_gridMon, "TenMon", "Tên món", 25);
+                //SetCol(_gridMon, "TenLoai", "Loại món", 18);
+                //SetCol(_gridMon, "Gia", "Giá", 15);
+                //SetCol(_gridMon, "DonViTinh", "ĐVT", 10);
+                //SetCol(_gridMon, "TonKho", "Tồn kho", 10);
+                //SetCol(_gridMon, "SoLuongTon", "Tồn kho", 10);
+                //SetCol(_gridMon, "TrangThai", "Còn bán", 10);
 
                 if (_gridMon.Columns.Contains("Gia"))
                     _gridMon.Columns["Gia"]!.DefaultCellStyle.Format = "N0";

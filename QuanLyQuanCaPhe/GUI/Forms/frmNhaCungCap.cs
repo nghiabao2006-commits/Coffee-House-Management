@@ -4,11 +4,34 @@ using System.Drawing;
 using System.Windows.Forms;
 using QuanLyQuanCaPhe.BUS;
 using QuanLyQuanCaPhe.DTO;
+using System.Linq;
 
 namespace QuanLyQuanCaPhe.GUI.Forms
 {
     public class frmNhaCungCap : Form
     {
+        // Chỉ cho nhập chữ số 0-9 (chặn cả khi gõ lẫn khi dán)
+        private static void ChiNhapSo(TextBox txt, int maxLength)
+        {
+            txt.MaxLength = maxLength;
+
+            txt.KeyPress += (s, e) =>
+            {
+                if (!char.IsControl(e.KeyChar) && !(e.KeyChar >= '0' && e.KeyChar <= '9'))
+                    e.Handled = true;
+            };
+
+            txt.TextChanged += (s, e) =>
+            {
+                string sach = new string(txt.Text.Where(c => c >= '0' && c <= '9').ToArray());
+                if (sach != txt.Text)
+                {
+                    int vt = txt.SelectionStart;
+                    txt.Text = sach;
+                    txt.SelectionStart = Math.Min(vt, txt.Text.Length);
+                }
+            };
+        }
         private readonly NhaCungCapBUS _bus = new NhaCungCapBUS();
 
         // ---- Thanh công cụ ----
@@ -97,6 +120,7 @@ namespace QuanLyQuanCaPhe.GUI.Forms
             AddLabeledInput(pnlInput, "Địa chỉ:", _txtDiaChi, 15, 55, 400);
             AddLabeledInput(pnlInput, "Trạng thái:", _cboTrangThai, 540, 55, 250);
             AddLabeledInput(pnlInput, "Ghi chú:", _txtGhiChu, 15, 95, 775);
+            ChiNhapSo(_txtSdt, 11);
 
             _cboTrangThai.Items.AddRange(new object[] { "Đang hợp tác", "Ngừng hợp tác" });
             _cboTrangThai.SelectedIndex = 0;
