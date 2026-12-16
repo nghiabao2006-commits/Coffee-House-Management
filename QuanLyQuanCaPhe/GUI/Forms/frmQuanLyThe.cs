@@ -8,14 +8,13 @@ using System.Linq;
 
 namespace QuanLyQuanCaPhe.GUI.Forms
 {
+
+    
     public class frmQuanLyThe : Form
     {
-        private static void DatTieuDe(DataGridView grid, string tenCot, string tieuDe)
-        {
-            if (grid.Columns.Contains(tenCot))
-                grid.Columns[tenCot].HeaderText = tieuDe;
-        }
-        // Chỉ cho nhập chữ số 0-9 (chặn cả khi gõ lẫn khi dán)
+        // (mới) khai báo cùng các biến của class
+        private readonly KiemTra _kiemTra = new KiemTra();
+
         private static void ChiNhapSo(TextBox txt, int maxLength)
         {
             txt.MaxLength = maxLength;
@@ -25,18 +24,143 @@ namespace QuanLyQuanCaPhe.GUI.Forms
                 if (!char.IsControl(e.KeyChar) && !(e.KeyChar >= '0' && e.KeyChar <= '9'))
                     e.Handled = true;
             };
-
-            txt.TextChanged += (s, e) =>
-            {
-                string sach = new string(txt.Text.Where(c => c >= '0' && c <= '9').ToArray());
-                if (sach != txt.Text)
-                {
-                    int vt = txt.SelectionStart;
-                    txt.Text = sach;
-                    txt.SelectionStart = Math.Min(vt, txt.Text.Length);
-                }
-            };
         }
+
+        // (mới)
+        private bool LayThe(out TheDTO dto)
+        {
+            dto = null;
+            if (!_kiemTra.SoNguyen(_txtSoThe, "Số thẻ", 1, out int soThe)) return false;
+
+            dto = new TheDTO { SoThe = soThe, GhiChu = _txtGhiChuThe.Text, TrangThai = _cboTrangThaiThe.Text };
+            return true;
+        }
+
+        // (mới)
+        private bool LayBan(out BanDTO dto)
+        {
+            dto = null;
+            if (!_kiemTra.SoNguyen(_txtSoCho, "Số chỗ", 1, out int soCho)) return false;
+            if (_cboKhuVucBan.SelectedValue == null) { MessageBox.Show("Chưa có khu vực!"); return false; }
+
+            dto = new BanDTO
+            {
+                TenBan = _txtTenBan.Text,
+                SoCho = soCho,
+                MaKhuVuc = (int)_cboKhuVucBan.SelectedValue,
+                TrangThai = _cboTrangThaiBan.Text
+            };
+            return true;
+        }
+
+        private void BtnThemThe_Click(object sender, EventArgs e)
+        {
+            if (!LayThe(out var dto)) return;
+            var res = _theBus.Them(dto);
+            MessageBox.Show(res.Msg, "Thông báo", MessageBoxButtons.OK, res.Ok ? MessageBoxIcon.Information : MessageBoxIcon.Error);
+            if (res.Ok) LoadThe();
+        }
+
+        private void BtnSuaThe_Click(object sender, EventArgs e)
+        {
+            if (_selectedMaThe == -1) return;
+            if (!LayThe(out var dto)) return;
+            dto.MaThe = _selectedMaThe;
+            var res = _theBus.Sua(dto);
+            MessageBox.Show(res.Msg, "Thông báo", MessageBoxButtons.OK, res.Ok ? MessageBoxIcon.Information : MessageBoxIcon.Error);
+            if (res.Ok) LoadThe();
+        }
+
+        private void BtnThemBan_Click(object sender, EventArgs e)
+        {
+            if (!LayBan(out var dto)) return;
+
+            var res = _banBus.Them(dto);
+            MessageBox.Show(res.Msg);
+            if (res.Ok) LoadBan();
+        }
+
+        private void BtnSuaBan_Click(object sender, EventArgs e)
+        {
+            if (_selectedMaBan == -1) return;
+
+            if (!LayBan(out var dto)) return;
+            dto.MaBan = _selectedMaBan;
+
+            var res = _banBus.Sua(dto);
+            MessageBox.Show(res.Msg);
+            if (res.Ok) LoadBan();
+        }
+
+        private void LoadThe()
+        {
+            _kiemTra.XoaLoi();
+            _gridThe.DataSource = _theBus.GetAll();
+            if (_gridThe.Columns["MaThe"] != null) _gridThe.Columns["MaThe"].Visible = false;
+            if (_gridThe.Columns["MaBan"] != null) _gridThe.Columns["MaBan"].Visible = false;
+            DatTieuDe(_gridThe, "SoThe", "Số thẻ");
+            DatTieuDe(_gridThe, "TrangThai", "Trạng thái");
+            DatTieuDe(_gridThe, "GhiChu", "Ghi chú");
+            DatTieuDe(_gridThe, "TenBan", "Tên bàn");
+            DatTieuDe(_gridThe, "TenKhuVuc", "Khu vực");
+            _gridThe.ClearSelection();
+            _selectedMaThe = -1;
+            _txtSoThe.Clear(); _txtGhiChuThe.Clear(); _cboTrangThaiThe.SelectedIndex = 0;
+        }
+
+        private void ChonThe(DataGridViewRow row)
+        {
+            _kiemTra.XoaLoi();
+            _selectedMaThe = Convert.ToInt32(row.Cells["MaThe"].Value);
+            _txtSoThe.Text = row.Cells["SoThe"].Value?.ToString();
+            _txtGhiChuThe.Text = row.Cells["GhiChu"].Value?.ToString();
+            _cboTrangThaiThe.Text = row.Cells["TrangThai"].Value?.ToString();
+        }
+
+        private void LoadBan()
+        {
+            _kiemTra.XoaLoi();
+            _cboKhuVucBan.DataSource = _khuVucBus.GetAll();
+            _cboKhuVucBan.DisplayMember = "TenKhuVuc";
+            _cboKhuVucBan.ValueMember = "MaKhuVuc";
+
+            _gridBan.DataSource = _banBus.GetAll();
+            if (_gridBan.Columns["MaBan"] != null) _gridBan.Columns["MaBan"].Visible = false;
+            if (_gridBan.Columns["MaKhuVuc"] != null) _gridBan.Columns["MaKhuVuc"].Visible = false;
+            DatTieuDe(_gridBan, "TenBan", "Tên bàn");
+            DatTieuDe(_gridBan, "SoCho", "Số chỗ");
+            DatTieuDe(_gridBan, "TrangThai", "Trạng thái");
+            DatTieuDe(_gridBan, "TenKhuVuc", "Khu vực");
+            _gridBan.ClearSelection();
+            _selectedMaBan = -1;
+            _txtTenBan.Clear(); _txtSoCho.Clear(); _cboTrangThaiBan.SelectedIndex = 0;
+        }
+
+        private void ChonBan(DataGridViewRow row)
+        {
+            _kiemTra.XoaLoi();
+            _selectedMaBan = Convert.ToInt32(row.Cells["MaBan"].Value);
+            _txtTenBan.Text = row.Cells["TenBan"].Value?.ToString();
+
+            // Chỉ lấy dữ liệu nếu cột SoCho tồn tại
+            if (row.Cells["SoCho"] != null)
+                _txtSoCho.Text = row.Cells["SoCho"].Value?.ToString();
+
+            _cboKhuVucBan.SelectedValue = row.Cells["MaKhuVuc"].Value;
+            if (_gridBan.Columns.Contains("TrangThai"))
+            {
+                string tt = row.Cells["TrangThai"].Value?.ToString();
+                int idx = _cboTrangThaiBan.Items.IndexOf(tt);
+                _cboTrangThaiBan.SelectedIndex = idx >= 0 ? idx : 0;
+            }
+        }
+        private static void DatTieuDe(DataGridView grid, string tenCot, string tieuDe)
+        {
+            if (grid.Columns.Contains(tenCot))
+                grid.Columns[tenCot].HeaderText = tieuDe;
+        }
+        // Chỉ cho nhập chữ số 0-9 (chặn cả khi gõ lẫn khi dán)
+        
         private readonly TheBUS _theBus = new();
         private readonly BanBUS _banBus = new();
 
@@ -128,46 +252,7 @@ namespace QuanLyQuanCaPhe.GUI.Forms
             tab.Controls.Add(pnlInput);
         }
 
-        private void LoadThe()
-        {
-            _gridThe.DataSource = _theBus.GetAll();
-            if (_gridThe.Columns["MaThe"] != null) _gridThe.Columns["MaThe"].Visible = false;
-            if (_gridThe.Columns["MaBan"] != null) _gridThe.Columns["MaBan"].Visible = false;
-            DatTieuDe(_gridThe, "SoThe", "Số thẻ");
-            DatTieuDe(_gridThe, "TrangThai", "Trạng thái");
-            DatTieuDe(_gridThe, "GhiChu", "Ghi chú");
-            DatTieuDe(_gridThe, "TenBan", "Tên bàn");
-            DatTieuDe(_gridThe, "TenKhuVuc", "Khu vực");
-            _gridThe.ClearSelection();
-            _selectedMaThe = -1;
-            _txtSoThe.Clear(); _txtGhiChuThe.Clear(); _cboTrangThaiThe.SelectedIndex = 0;
-        }
-
-        private void ChonThe(DataGridViewRow row)
-        {
-            _selectedMaThe = Convert.ToInt32(row.Cells["MaThe"].Value);
-            _txtSoThe.Text = row.Cells["SoThe"].Value?.ToString();
-            _txtGhiChuThe.Text = row.Cells["GhiChu"].Value?.ToString();
-            _cboTrangThaiThe.Text = row.Cells["TrangThai"].Value?.ToString();
-        }
-
-        private void BtnThemThe_Click(object sender, EventArgs e)
-        {
-            var dto = new TheDTO { SoThe = int.TryParse(_txtSoThe.Text, out int s) ? s : 0, GhiChu = _txtGhiChuThe.Text, TrangThai = _cboTrangThaiThe.Text };
-            var res = _theBus.Them(dto);
-            MessageBox.Show(res.Msg, "Thông báo", MessageBoxButtons.OK, res.Ok ? MessageBoxIcon.Information : MessageBoxIcon.Error);
-            if (res.Ok) LoadThe();
-        }
-
-        private void BtnSuaThe_Click(object sender, EventArgs e)
-        {
-            if (_selectedMaThe == -1) return;
-            var dto = new TheDTO { MaThe = _selectedMaThe, SoThe = int.TryParse(_txtSoThe.Text, out int s) ? s : 0, GhiChu = _txtGhiChuThe.Text, TrangThai = _cboTrangThaiThe.Text };
-            var res = _theBus.Sua(dto);
-            MessageBox.Show(res.Msg, "Thông báo", MessageBoxButtons.OK, res.Ok ? MessageBoxIcon.Information : MessageBoxIcon.Error);
-            if (res.Ok) LoadThe();
-        }
-
+        
         private void BtnXoaThe_Click(object sender, EventArgs e)
         {
             if (_selectedMaThe == -1) return;
@@ -244,95 +329,7 @@ namespace QuanLyQuanCaPhe.GUI.Forms
             tab.Controls.Add(pnlInput);
         }
 
-        private void LoadBan()
-        {
-            _cboKhuVucBan.DataSource = _khuVucBus.GetAll();
-            _cboKhuVucBan.DisplayMember = "TenKhuVuc";
-            _cboKhuVucBan.ValueMember = "MaKhuVuc";
-
-            _gridBan.DataSource = _banBus.GetAll();
-            if (_gridBan.Columns["MaBan"] != null) _gridBan.Columns["MaBan"].Visible = false;
-            if (_gridBan.Columns["MaKhuVuc"] != null) _gridBan.Columns["MaKhuVuc"].Visible = false;
-            DatTieuDe(_gridBan, "TenBan", "Tên bàn");
-            DatTieuDe(_gridBan, "SoCho", "Số chỗ");
-            DatTieuDe(_gridBan, "TrangThai", "Trạng thái");
-            DatTieuDe(_gridBan, "TenKhuVuc", "Khu vực");
-            _gridBan.ClearSelection();
-            _selectedMaBan = -1;
-            _txtTenBan.Clear(); _txtSoCho.Clear(); _cboTrangThaiBan.SelectedIndex = 0;
-        }
-
-        private void ChonBan(DataGridViewRow row)
-        {
-            _selectedMaBan = Convert.ToInt32(row.Cells["MaBan"].Value);
-            _txtTenBan.Text = row.Cells["TenBan"].Value?.ToString();
-
-            // Chỉ lấy dữ liệu nếu cột SoCho tồn tại
-            if (row.Cells["SoCho"] != null)
-                _txtSoCho.Text = row.Cells["SoCho"].Value?.ToString();
-
-            _cboKhuVucBan.SelectedValue = row.Cells["MaKhuVuc"].Value;
-            if (_gridBan.Columns.Contains("TrangThai"))
-            {
-                string tt = row.Cells["TrangThai"].Value?.ToString();
-                int idx = _cboTrangThaiBan.Items.IndexOf(tt);
-                _cboTrangThaiBan.SelectedIndex = idx >= 0 ? idx : 0;
-            }
-        }
-
-        private void BtnThemBan_Click(object sender, EventArgs e)
-        {
-            if (_cboKhuVucBan.SelectedValue == null) { MessageBox.Show("Chưa có khu vực!"); return; }
-
-            var dto = new BanDTO
-            {
-                TenBan = _txtTenBan.Text,
-                SoCho = int.TryParse(_txtSoCho.Text, out int sc) ? sc : 0,
-                MaKhuVuc = (int)_cboKhuVucBan.SelectedValue,
-                TrangThai = _cboTrangThaiBan.Text
-            };
-
-            var res = _banBus.Them(dto);
-            MessageBox.Show(res.Msg);
-            if (res.Ok) LoadBan();
-        }
-
-        private void BtnSuaBan_Click(object sender, EventArgs e)
-        {
-            if (_selectedMaBan == -1) return;
-
-            var dto = new BanDTO
-            {
-                MaBan = _selectedMaBan,
-                TenBan = _txtTenBan.Text,
-                SoCho = int.TryParse(_txtSoCho.Text, out int sc) ? sc : 0,
-                MaKhuVuc = (int)_cboKhuVucBan.SelectedValue,
-                TrangThai = _cboTrangThaiBan.Text
-            };
-
-            var res = _banBus.Sua(dto);
-            MessageBox.Show(res.Msg);
-            if (res.Ok) LoadBan();
-        }
-        //private void BtnThemBan_Click(object sender, EventArgs e)
-        //{
-        //    if (_cboKhuVucBan.SelectedValue == null) { MessageBox.Show("Chưa có khu vực!"); return; }
-        //    var dto = new BanDTO { TenBan = _txtTenBan.Text, SoCho = int.TryParse(_txtSoCho.Text, out int sc) ? sc : 0, MaKhuVuc = (int)_cboKhuVucBan.SelectedValue };
-        //    var res = _banBus.Them(dto);
-        //    var dto = new BanDTO { ..., MaKhuVuc = (int)_cboKhuVucBan.SelectedValue, TrangThai = _cboTrangThaiBan.Text };
-        //    MessageBox.Show(res.Msg);
-        //    if (res.Ok) LoadBan();
-        //}
-
-        //private void BtnSuaBan_Click(object sender, EventArgs e)
-        //{
-        //    if (_selectedMaBan == -1) return;
-        //    var dto = new BanDTO { MaBan = _selectedMaBan, TenBan = _txtTenBan.Text, SoCho = int.TryParse(_txtSoCho.Text, out int sc) ? sc : 0, MaKhuVuc = (int)_cboKhuVucBan.SelectedValue };
-        //    var res = _banBus.Sua(dto);
-        //    var dto = new BanDTO { ..., MaKhuVuc = (int)_cboKhuVucBan.SelectedValue, TrangThai = _cboTrangThaiBan.Text };
-        //    MessageBox.Show(res.Msg);
-        //    if (res.Ok) LoadBan();
-        //}
+        
 
         private void BtnXoaBan_Click(object sender, EventArgs e)
         {

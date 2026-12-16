@@ -10,7 +10,9 @@ namespace QuanLyQuanCaPhe.GUI.Forms
 {
     public class frmNhaCungCap : Form
     {
-        // Chỉ cho nhập chữ số 0-9 (chặn cả khi gõ lẫn khi dán)
+        // (mới) khai báo cùng các biến của class
+        private readonly KiemTra _kiemTra = new KiemTra();
+
         private static void ChiNhapSo(TextBox txt, int maxLength)
         {
             txt.MaxLength = maxLength;
@@ -20,18 +22,98 @@ namespace QuanLyQuanCaPhe.GUI.Forms
                 if (!char.IsControl(e.KeyChar) && !(e.KeyChar >= '0' && e.KeyChar <= '9'))
                     e.Handled = true;
             };
-
-            txt.TextChanged += (s, e) =>
-            {
-                string sach = new string(txt.Text.Where(c => c >= '0' && c <= '9').ToArray());
-                if (sach != txt.Text)
-                {
-                    int vt = txt.SelectionStart;
-                    txt.Text = sach;
-                    txt.SelectionStart = Math.Min(vt, txt.Text.Length);
-                }
-            };
         }
+
+        private void ThemNhaCungCap()
+        {
+            if (!_kiemTra.SoDienThoai(_txtSdt)) return;
+            var dto = ThuThapDuLieu();
+            var (ok, msg) = _bus.Insert(dto);
+
+            MessageBox.Show(msg, ok ? "Thành công" : "Lỗi",
+                            MessageBoxButtons.OK,
+                            ok ? MessageBoxIcon.Information : MessageBoxIcon.Warning);
+
+            if (ok)
+            {
+                LoadData();
+                LamMoi();
+            }
+        }
+
+        private void SuaNhaCungCap()
+        {
+            if (_maNCCDangChon <= 0)
+            {
+                MessageBox.Show("Vui lòng chọn nhà cung cấp cần sửa.",
+                                "Thông báo", MessageBoxButtons.OK, MessageBoxIcon.Information);
+                return;
+            }
+
+            if (!_kiemTra.SoDienThoai(_txtSdt)) return;
+
+            var dto = ThuThapDuLieu();
+            dto.MaNCC = _maNCCDangChon;
+
+            var (ok, msg) = _bus.Update(dto);
+            MessageBox.Show(msg, ok ? "Thành công" : "Lỗi",
+                            MessageBoxButtons.OK,
+                            ok ? MessageBoxIcon.Information : MessageBoxIcon.Warning);
+
+            if (ok)
+            {
+                int ma = _maNCCDangChon;
+                LoadData();
+                SelectRowByMaNCC(ma);
+            }
+        }
+
+        private void LamMoi()
+        {
+            _kiemTra.XoaLoi();
+            _dangLoad = true;
+            try
+            {
+                _maNCCDangChon = 0;
+                _txtTen.Clear();
+                _txtSdt.Clear();
+                _txtDiaChi.Clear();
+                _txtGhiChu.Clear();
+                _cboTrangThai.SelectedIndex = 0;
+
+                if (!string.IsNullOrEmpty(_txtTimKiem.Text))
+                    _txtTimKiem.Clear();   // sẽ tự trigger LoadData
+                else
+                    LoadData();
+            }
+            finally
+            {
+                _dangLoad = false;
+            }
+
+            _txtTen.Focus();
+        }
+
+        private void ChonDong()
+        {
+            _kiemTra.XoaLoi();
+            if (_dangLoad) return;
+            if (_grid.CurrentRow == null) return;
+
+            var row = _grid.CurrentRow;
+
+            _maNCCDangChon = GetInt(row, "MaNCC");
+            _txtTen.Text = GetString(row, "TenNCC");
+            _txtSdt.Text = GetString(row, "DienThoai");
+            _txtDiaChi.Text = GetString(row, "DiaChi");
+            _txtGhiChu.Text = GetString(row, "GhiChu");
+
+            string tt = GetString(row, "TrangThai");
+            int idx = _cboTrangThai.Items.IndexOf(tt);
+            _cboTrangThai.SelectedIndex = idx >= 0 ? idx : 0;
+        }
+        
+        
         private readonly NhaCungCapBUS _bus = new NhaCungCapBUS();
 
         // ---- Thanh công cụ ----
@@ -210,70 +292,7 @@ namespace QuanLyQuanCaPhe.GUI.Forms
         // ==========================================================
         //  Sự kiện chọn dòng → đẩy dữ liệu lên TextBox
         // ==========================================================
-        private void ChonDong()
-        {
-            if (_dangLoad) return;
-            if (_grid.CurrentRow == null) return;
-
-            var row = _grid.CurrentRow;
-
-            _maNCCDangChon = GetInt(row, "MaNCC");
-            _txtTen.Text = GetString(row, "TenNCC");
-            _txtSdt.Text = GetString(row, "DienThoai");
-            _txtDiaChi.Text = GetString(row, "DiaChi");
-            _txtGhiChu.Text = GetString(row, "GhiChu");
-
-            string tt = GetString(row, "TrangThai");
-            int idx = _cboTrangThai.Items.IndexOf(tt);
-            _cboTrangThai.SelectedIndex = idx >= 0 ? idx : 0;
-        }
-
-        // ==========================================================
-        //  Nút THÊM
-        // ==========================================================
-        private void ThemNhaCungCap()
-        {
-            var dto = ThuThapDuLieu();
-            var (ok, msg) = _bus.Insert(dto);
-
-            MessageBox.Show(msg, ok ? "Thành công" : "Lỗi",
-                            MessageBoxButtons.OK,
-                            ok ? MessageBoxIcon.Information : MessageBoxIcon.Warning);
-
-            if (ok)
-            {
-                LoadData();
-                LamMoi();
-            }
-        }
-
-        // ==========================================================
-        //  Nút SỬA
-        // ==========================================================
-        private void SuaNhaCungCap()
-        {
-            if (_maNCCDangChon <= 0)
-            {
-                MessageBox.Show("Vui lòng chọn nhà cung cấp cần sửa.",
-                                "Thông báo", MessageBoxButtons.OK, MessageBoxIcon.Information);
-                return;
-            }
-
-            var dto = ThuThapDuLieu();
-            dto.MaNCC = _maNCCDangChon;
-
-            var (ok, msg) = _bus.Update(dto);
-            MessageBox.Show(msg, ok ? "Thành công" : "Lỗi",
-                            MessageBoxButtons.OK,
-                            ok ? MessageBoxIcon.Information : MessageBoxIcon.Warning);
-
-            if (ok)
-            {
-                int ma = _maNCCDangChon;
-                LoadData();
-                SelectRowByMaNCC(ma);
-            }
-        }
+        
 
         // ==========================================================
         //  Nút XÓA
@@ -306,33 +325,7 @@ namespace QuanLyQuanCaPhe.GUI.Forms
             }
         }
 
-        // ==========================================================
-        //  Nút LÀM MỚI — xóa input & nạp lại lưới
-        // ==========================================================
-        private void LamMoi()
-        {
-            _dangLoad = true;
-            try
-            {
-                _maNCCDangChon = 0;
-                _txtTen.Clear();
-                _txtSdt.Clear();
-                _txtDiaChi.Clear();
-                _txtGhiChu.Clear();
-                _cboTrangThai.SelectedIndex = 0;
-
-                if (!string.IsNullOrEmpty(_txtTimKiem.Text))
-                    _txtTimKiem.Clear();   // sẽ tự trigger LoadData
-                else
-                    LoadData();
-            }
-            finally
-            {
-                _dangLoad = false;
-            }
-
-            _txtTen.Focus();
-        }
+        
 
         // ==========================================================
         //  Helper

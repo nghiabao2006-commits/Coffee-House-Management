@@ -11,7 +11,9 @@ namespace QuanLyQuanCaPhe.GUI.Forms
 {
     public class frmThucDon : Form
     {
-        // Chỉ cho nhập chữ số 0-9 (chặn cả khi gõ lẫn khi dán)
+        // (mới) khai báo cùng các biến của class
+        private readonly KiemTra _kiemTra = new KiemTra();
+
         private static void ChiNhapSo(TextBox txt, int maxLength)
         {
             txt.MaxLength = maxLength;
@@ -21,18 +23,91 @@ namespace QuanLyQuanCaPhe.GUI.Forms
                 if (!char.IsControl(e.KeyChar) && !(e.KeyChar >= '0' && e.KeyChar <= '9'))
                     e.Handled = true;
             };
-
-            txt.TextChanged += (s, e) =>
-            {
-                string sach = new string(txt.Text.Where(c => c >= '0' && c <= '9').ToArray());
-                if (sach != txt.Text)
-                {
-                    int vt = txt.SelectionStart;
-                    txt.Text = sach;
-                    txt.SelectionStart = Math.Min(vt, txt.Text.Length);
-                }
-            };
         }
+
+        private bool ThuThapMon(out MonDTO? dto)
+        {
+            dto = null;
+
+            if (_cboLoaiMon.SelectedValue == null)
+            {
+                MessageBox.Show("Vui lòng chọn loại món.", "Thông báo", MessageBoxButtons.OK, MessageBoxIcon.Warning);
+                return false;
+            }
+
+            // Dùng & (không dùng &&) để hiện lỗi ở tất cả các ô cùng lúc
+            bool hopLe = _kiemTra.SoNguyen(_txtGia, "Giá bán", 1, out int gia)
+                       & _kiemTra.SoNguyen(_txtGiaNhap, "Giá nhập", 0, out int giaNhap)
+                       & _kiemTra.SoNguyen(_txtTonKho, "Tồn kho", 0, out int tonKho);
+            if (!hopLe) return false;
+
+            dto = new MonDTO
+            {
+                TenMon = _txtTenMon.Text.Trim(),
+                MaLoai = Convert.ToInt32(_cboLoaiMon.SelectedValue),
+                Gia = gia,
+                GiaNhap = giaNhap,       // Gán giá trị mới
+                SoLuongTon = tonKho,     // Gán giá trị mới
+                MoTa = _txtMoTaMon.Text.Trim(), // Gán giá trị mới
+                DonViTinh = _txtDvt.Text.Trim(),
+                TrangThai = _chkConBan.Checked
+            };
+            return true;
+        }
+
+        private void LamMoiMon()
+        {
+            _kiemTra.XoaLoi();
+            _dangLoadMon = true;
+            try
+            {
+                _maMonDangChon = 0;
+                _txtTenMon.Clear();
+                _txtGia.Clear();
+                _txtDvt.Clear();
+
+                // --- THÊM 3 DÒNG NÀY ---
+                _txtGiaNhap.Clear();
+                _txtTonKho.Clear();
+                _txtMoTaMon.Clear();
+
+                if (_cboLoaiMon.Items.Count > 0) _cboLoaiMon.SelectedIndex = 0;
+                _chkConBan.Checked = true;
+                _gridMon.ClearSelection();
+                _gridMon.CurrentCell = null;
+            }
+            finally { _dangLoadMon = false; }
+            _txtTimKiemMon.Clear();
+            _txtTenMon.Focus();
+        }
+
+        private void ChonDongMon()
+        {
+            _kiemTra.XoaLoi();
+            if (_dangLoadMon || _gridMon.CurrentRow == null) return;
+            var r = _gridMon.CurrentRow;
+
+            _maMonDangChon = GetInt(r, "MaMon");
+            _txtTenMon.Text = GetString(r, "TenMon");
+            _txtGia.Text = r.Cells["Gia"].Value == null || r.Cells["Gia"].Value == DBNull.Value
+                                    ? "" : Convert.ToDecimal(r.Cells["Gia"].Value).ToString("0");
+            _txtDvt.Text = GetString(r, "DonViTinh");
+
+            // --- THÊM 3 DÒNG NÀY ---
+            _txtGiaNhap.Text = r.Cells["GiaNhap"].Value == null || r.Cells["GiaNhap"].Value == DBNull.Value
+                                    ? "" : Convert.ToDecimal(r.Cells["GiaNhap"].Value).ToString("0");
+            _txtTonKho.Text = GetString(r, "SoLuongTon");
+            _txtMoTaMon.Text = GetString(r, "MoTa");
+
+            int maLoai = GetInt(r, "MaLoai");
+            if (_cboLoaiMon.Items.Count > 0 && maLoai > 0)
+                _cboLoaiMon.SelectedValue = maLoai;
+
+            if (r.Cells["TrangThai"].Value != null && r.Cells["TrangThai"].Value != DBNull.Value)
+                _chkConBan.Checked = Convert.ToBoolean(r.Cells["TrangThai"].EditedFormattedValue); // Đã sửa lỗi CheckBox
+        }
+        // Chỉ cho nhập chữ số 0-9 (chặn cả khi gõ lẫn khi dán)
+        
         // ---------- BUS ----------
         private readonly MonBUS _monBUS = new MonBUS();
         private readonly LoaiMonBUS _loaiMonBUS = new LoaiMonBUS();
@@ -141,44 +216,7 @@ namespace QuanLyQuanCaPhe.GUI.Forms
 
             pnlInput.Controls.AddRange(new Control[]
                 { _btnThemMon, _btnSuaMon, _btnXoaMon, _btnLamMoiMon });
-            //var pnlToolbar = new Panel { Dock = DockStyle.Top, Height = 55, Padding = new Padding(15) };
-            //var lblSearch = Theme.CreateLabel("Tìm kiếm:", 10, Color.Black);
-            //lblSearch.AutoSize = true; lblSearch.Location = new Point(15, 17);
-            //_txtTimKiemMon.SetBounds(105, 13, 400, 28);
-            //_txtTimKiemMon.TextChanged += (s, e) => LoadGridMon();
-            //pnlToolbar.Controls.AddRange(new Control[] { lblSearch, _txtTimKiemMon });
-
-            //// ---- Vùng nhập liệu ----
-            //var pnlInput = new Panel
-            //{
-            //    Dock = DockStyle.Top,
-            //    Height = 150,
-            //    Padding = new Padding(15),
-            //    BackColor = Color.FromArgb(245, 245, 245)
-            //};
-
-            //AddLabeledInput(pnlInput, "Tên món:", _txtTenMon, 15, 15, 300);
-            //AddLabeledInput(pnlInput, "Loại món:", _cboLoaiMon, 430, 15, 220);
-            //AddLabeledInput(pnlInput, "Giá (VNĐ):", _txtGia, 770, 15, 180);
-            //AddLabeledInput(pnlInput, "Đơn vị tính:", _txtDvt, 15, 55, 300);
-
-            //_chkConBan.AutoSize = true;
-            //_chkConBan.Location = new Point(430, 58);
-            //pnlInput.Controls.Add(_chkConBan);
-
-            //int x = 15, y = 95, h = 36;
-            //_btnThemMon.SetBounds(x, y, 100, h); x += 108;
-            //_btnSuaMon.SetBounds(x, y, 100, h); x += 108;
-            //_btnXoaMon.SetBounds(x, y, 100, h); x += 108;
-            //_btnLamMoiMon.SetBounds(x, y, 100, h);
-
-            //_btnThemMon.Click += (s, e) => ThemMon();
-            //_btnSuaMon.Click += (s, e) => SuaMon();
-            //_btnXoaMon.Click += (s, e) => XoaMon();
-            //_btnLamMoiMon.Click += (s, e) => LamMoiMon();
-
-            //pnlInput.Controls.AddRange(new Control[]
-            //    { _btnThemMon, _btnSuaMon, _btnXoaMon, _btnLamMoiMon });
+            
 
             // ---- Grid ----
             Theme.StyleGrid(_gridMon);
@@ -331,14 +369,7 @@ namespace QuanLyQuanCaPhe.GUI.Forms
                         _gridMon.Columns[c]!.DefaultCellStyle.Alignment = DataGridViewContentAlignment.MiddleRight;
                     }
                 }
-                //HideCol(_gridMon, "MaMon", "MaLoai", "HinhAnh");
-                //SetCol(_gridMon, "TenMon", "Tên món", 25);
-                //SetCol(_gridMon, "TenLoai", "Loại món", 18);
-                //SetCol(_gridMon, "Gia", "Giá", 15);
-                //SetCol(_gridMon, "DonViTinh", "ĐVT", 10);
-                //SetCol(_gridMon, "TonKho", "Tồn kho", 10);
-                //SetCol(_gridMon, "SoLuongTon", "Tồn kho", 10);
-                //SetCol(_gridMon, "TrangThai", "Còn bán", 10);
+                
 
                 if (_gridMon.Columns.Contains("Gia"))
                     _gridMon.Columns["Gia"]!.DefaultCellStyle.Format = "N0";
@@ -388,52 +419,6 @@ namespace QuanLyQuanCaPhe.GUI.Forms
             grid.Columns[col]!.FillWeight = weight;
         }
 
-        // ============================================================
-        //  CHỌN DÒNG
-        // ============================================================
-
-        private void ChonDongMon()
-        {
-            if (_dangLoadMon || _gridMon.CurrentRow == null) return;
-            var r = _gridMon.CurrentRow;
-
-            _maMonDangChon = GetInt(r, "MaMon");
-            _txtTenMon.Text = GetString(r, "TenMon");
-            _txtGia.Text = r.Cells["Gia"].Value == null || r.Cells["Gia"].Value == DBNull.Value
-                                    ? "" : Convert.ToDecimal(r.Cells["Gia"].Value).ToString("0");
-            _txtDvt.Text = GetString(r, "DonViTinh");
-
-            // --- THÊM 3 DÒNG NÀY ---
-            _txtGiaNhap.Text = r.Cells["GiaNhap"].Value == null || r.Cells["GiaNhap"].Value == DBNull.Value
-                                    ? "" : Convert.ToDecimal(r.Cells["GiaNhap"].Value).ToString("0");
-            _txtTonKho.Text = GetString(r, "SoLuongTon");
-            _txtMoTaMon.Text = GetString(r, "MoTa");
-
-            int maLoai = GetInt(r, "MaLoai");
-            if (_cboLoaiMon.Items.Count > 0 && maLoai > 0)
-                _cboLoaiMon.SelectedValue = maLoai;
-
-            if (r.Cells["TrangThai"].Value != null && r.Cells["TrangThai"].Value != DBNull.Value)
-                _chkConBan.Checked = Convert.ToBoolean(r.Cells["TrangThai"].EditedFormattedValue); // Đã sửa lỗi CheckBox
-        }
-        //private void ChonDongMon()
-        //{
-        //    if (_dangLoadMon || _gridMon.CurrentRow == null) return;
-        //    var r = _gridMon.CurrentRow;
-
-        //    _maMonDangChon = GetInt(r, "MaMon");
-        //    _txtTenMon.Text = GetString(r, "TenMon");
-        //    _txtGia.Text = r.Cells["Gia"].Value == null || r.Cells["Gia"].Value == DBNull.Value
-        //                            ? "" : Convert.ToDecimal(r.Cells["Gia"].Value).ToString("0");
-        //    _txtDvt.Text = GetString(r, "DonViTinh");
-
-        //    int maLoai = GetInt(r, "MaLoai");
-        //    if (_cboLoaiMon.Items.Count > 0 && maLoai > 0)
-        //        _cboLoaiMon.SelectedValue = maLoai;
-
-        //    if (r.Cells["TrangThai"].Value != null && r.Cells["TrangThai"].Value != DBNull.Value)
-        //        _chkConBan.Checked = Convert.ToBoolean(r.Cells["TrangThai"].EditedFormattedValue);
-        //}
 
         private void ChonDongLoai()
         {
@@ -506,116 +491,6 @@ namespace QuanLyQuanCaPhe.GUI.Forms
             if (ok) { LoadGridMon(); LamMoiMon(); }
         }
 
-        private void LamMoiMon()
-        {
-            _dangLoadMon = true;
-            try
-            {
-                _maMonDangChon = 0;
-                _txtTenMon.Clear();
-                _txtGia.Clear();
-                _txtDvt.Clear();
-
-                // --- THÊM 3 DÒNG NÀY ---
-                _txtGiaNhap.Clear();
-                _txtTonKho.Clear();
-                _txtMoTaMon.Clear();
-
-                if (_cboLoaiMon.Items.Count > 0) _cboLoaiMon.SelectedIndex = 0;
-                _chkConBan.Checked = true;
-                _gridMon.ClearSelection();
-                _gridMon.CurrentCell = null;
-            }
-            finally { _dangLoadMon = false; }
-            _txtTimKiemMon.Clear();
-            _txtTenMon.Focus();
-        }
-        //private void LamMoiMon()
-        //{
-        //    _dangLoadMon = true;
-        //    try
-        //    {
-        //        _maMonDangChon = 0;
-        //        _txtTenMon.Clear();
-        //        _txtGia.Clear();
-        //        _txtDvt.Clear();
-        //        if (_cboLoaiMon.Items.Count > 0) _cboLoaiMon.SelectedIndex = 0;
-        //        _chkConBan.Checked = true;
-        //        _gridMon.ClearSelection();
-        //        _gridMon.CurrentCell = null;
-        //    }
-        //    finally { _dangLoadMon = false; }
-        //    _txtTenMon.Focus();
-        //}
-
-        private bool ThuThapMon(out MonDTO? dto)
-        {
-            dto = null;
-
-            if (_cboLoaiMon.SelectedValue == null)
-            {
-                MessageBox.Show("Vui lòng chọn loại món.", "Thông báo", MessageBoxButtons.OK, MessageBoxIcon.Warning);
-                return false;
-            }
-
-            if (!decimal.TryParse(_txtGia.Text.Trim(), out decimal gia) || gia < 0)
-            {
-                MessageBox.Show("Giá phải là số không âm.", "Thông báo", MessageBoxButtons.OK, MessageBoxIcon.Warning);
-                return false;
-            }
-
-            // Parse thêm Giá nhập và Tồn kho
-            decimal.TryParse(_txtGiaNhap.Text.Trim(), out decimal giaNhap);
-            int.TryParse(_txtTonKho.Text.Trim(), out int tonKho);
-
-            if (giaNhap < 0 || tonKho < 0)
-            {
-                MessageBox.Show("Giá nhập và Tồn kho không được là số âm!", "Lỗi", MessageBoxButtons.OK, MessageBoxIcon.Error);
-                return false;
-            }
-
-            dto = new MonDTO
-            {
-                TenMon = _txtTenMon.Text.Trim(),
-                MaLoai = Convert.ToInt32(_cboLoaiMon.SelectedValue),
-                Gia = gia,
-                GiaNhap = giaNhap,       // Gán giá trị mới
-                SoLuongTon = tonKho,     // Gán giá trị mới
-                MoTa = _txtMoTaMon.Text.Trim(), // Gán giá trị mới
-                DonViTinh = _txtDvt.Text.Trim(),
-                TrangThai = _chkConBan.Checked
-            };
-            return true;
-        }
-
-        //private bool ThuThapMon(out MonDTO? dto)
-        //{
-        //    dto = null;
-
-        //    if (_cboLoaiMon.SelectedValue == null)
-        //    {
-        //        MessageBox.Show("Vui lòng chọn loại món.", "Thông báo",
-        //            MessageBoxButtons.OK, MessageBoxIcon.Warning);
-        //        return false;
-        //    }
-
-        //    if (!decimal.TryParse(_txtGia.Text.Trim(), out decimal gia) || gia < 0)
-        //    {
-        //        MessageBox.Show("Giá phải là số không âm.", "Thông báo",
-        //            MessageBoxButtons.OK, MessageBoxIcon.Warning);
-        //        return false;
-        //    }
-
-        //    dto = new MonDTO
-        //    {
-        //        TenMon = _txtTenMon.Text.Trim(),
-        //        MaLoai = Convert.ToInt32(_cboLoaiMon.SelectedValue),
-        //        Gia = gia,
-        //        DonViTinh = _txtDvt.Text.Trim(),
-        //        TrangThai = _chkConBan.Checked
-        //    };
-        //    return true;
-        //}
 
         // ============================================================
         //  CRUD LOẠI MÓN
