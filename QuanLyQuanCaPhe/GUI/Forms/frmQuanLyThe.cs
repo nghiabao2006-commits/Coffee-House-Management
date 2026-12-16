@@ -10,6 +10,11 @@ namespace QuanLyQuanCaPhe.GUI.Forms
 {
     public class frmQuanLyThe : Form
     {
+        private static void DatTieuDe(DataGridView grid, string tenCot, string tieuDe)
+        {
+            if (grid.Columns.Contains(tenCot))
+                grid.Columns[tenCot].HeaderText = tieuDe;
+        }
         // Chỉ cho nhập chữ số 0-9 (chặn cả khi gõ lẫn khi dán)
         private static void ChiNhapSo(TextBox txt, int maxLength)
         {
@@ -128,6 +133,11 @@ namespace QuanLyQuanCaPhe.GUI.Forms
             _gridThe.DataSource = _theBus.GetAll();
             if (_gridThe.Columns["MaThe"] != null) _gridThe.Columns["MaThe"].Visible = false;
             if (_gridThe.Columns["MaBan"] != null) _gridThe.Columns["MaBan"].Visible = false;
+            DatTieuDe(_gridThe, "SoThe", "Số thẻ");
+            DatTieuDe(_gridThe, "TrangThai", "Trạng thái");
+            DatTieuDe(_gridThe, "GhiChu", "Ghi chú");
+            DatTieuDe(_gridThe, "TenBan", "Tên bàn");
+            DatTieuDe(_gridThe, "TenKhuVuc", "Khu vực");
             _gridThe.ClearSelection();
             _selectedMaThe = -1;
             _txtSoThe.Clear(); _txtGhiChuThe.Clear(); _cboTrangThaiThe.SelectedIndex = 0;
@@ -243,6 +253,10 @@ namespace QuanLyQuanCaPhe.GUI.Forms
             _gridBan.DataSource = _banBus.GetAll();
             if (_gridBan.Columns["MaBan"] != null) _gridBan.Columns["MaBan"].Visible = false;
             if (_gridBan.Columns["MaKhuVuc"] != null) _gridBan.Columns["MaKhuVuc"].Visible = false;
+            DatTieuDe(_gridBan, "TenBan", "Tên bàn");
+            DatTieuDe(_gridBan, "SoCho", "Số chỗ");
+            DatTieuDe(_gridBan, "TrangThai", "Trạng thái");
+            DatTieuDe(_gridBan, "TenKhuVuc", "Khu vực");
             _gridBan.ClearSelection();
             _selectedMaBan = -1;
             _txtTenBan.Clear(); _txtSoCho.Clear(); _cboTrangThaiBan.SelectedIndex = 0;
@@ -363,6 +377,8 @@ namespace QuanLyQuanCaPhe.GUI.Forms
         {
             _gridKhuVuc.DataSource = _khuVucBus.GetAll();
             if (_gridKhuVuc.Columns["MaKhuVuc"] != null) _gridKhuVuc.Columns["MaKhuVuc"].Visible = false;
+            DatTieuDe(_gridKhuVuc, "TenKhuVuc", "Tên khu vực");
+            DatTieuDe(_gridKhuVuc, "MoTa", "Mô tả");
             _gridKhuVuc.ClearSelection();
             _selectedMaKV = -1;
             _txtTenKhuVuc.Clear(); _txtMoTaKhuVuc.Clear();

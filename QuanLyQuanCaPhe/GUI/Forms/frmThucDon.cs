@@ -192,9 +192,22 @@ namespace QuanLyQuanCaPhe.GUI.Forms
             _gridMon.AutoSizeColumnsMode = DataGridViewAutoSizeColumnsMode.Fill;
             _gridMon.SelectionChanged += (s, e) => ChonDongMon();
 
-            page.Controls.Add(_gridMon);
-            page.Controls.Add(pnlInput);
-            //page.Controls.Add(pnlToolbar);
+            // ---- Thanh tìm kiếm (nằm giữa vùng nhập liệu và bảng) ----
+            var pnlTimKiem = new Panel { Dock = DockStyle.Top, Height = 50 };
+
+            var lblTim = Theme.CreateLabel("Tìm kiếm:", 10, Color.Black);
+            lblTim.AutoSize = true;
+            lblTim.Location = new Point(15, 16);
+
+            _txtTimKiemMon.SetBounds(105, 12, 400, 28);
+            _txtTimKiemMon.PlaceholderText = "Nhập tên món hoặc loại món...";
+            _txtTimKiemMon.TextChanged += (s, e) => LoadGridMon();
+
+            pnlTimKiem.Controls.AddRange(new Control[] { lblTim, _txtTimKiemMon });
+
+            page.Controls.Add(_gridMon);      // Fill: add trước
+            page.Controls.Add(pnlTimKiem);    // Top thứ hai (ngay trên bảng)
+            page.Controls.Add(pnlInput);      // Top đầu tiên (trên cùng)
             return page;
         }
 
@@ -272,12 +285,30 @@ namespace QuanLyQuanCaPhe.GUI.Forms
             LoadGridLoai();
         }
 
+        private static string EscLike(string s)
+        {
+            s = s.Replace("'", "''");
+            var sb = new System.Text.StringBuilder();
+            foreach (char c in s)
+            {
+                if (c == '%' || c == '*' || c == '[' || c == ']') sb.Append('[').Append(c).Append(']');
+                else sb.Append(c);
+            }
+            return sb.ToString();
+        }
+
         private void LoadGridMon()
         {
             _dangLoadMon = true;
             try
             {
-                _gridMon.DataSource = _monBUS.Search(_txtTimKiemMon.Text.Trim());
+                // Lấy toàn bộ món, rồi lọc theo tên món HOẶC loại món
+                DataView view = _monBUS.Search("").DefaultView;
+                string kw = _txtTimKiemMon.Text.Trim();
+                view.RowFilter = string.IsNullOrEmpty(kw)
+                    ? ""
+                    : $"TenMon LIKE '%{EscLike(kw)}%' OR TenLoai LIKE '%{EscLike(kw)}%'";
+                _gridMon.DataSource = view;
 
                 HideCol(_gridMon, "MaMon", "MaLoai", "HinhAnh");
 
@@ -496,6 +527,7 @@ namespace QuanLyQuanCaPhe.GUI.Forms
                 _gridMon.CurrentCell = null;
             }
             finally { _dangLoadMon = false; }
+            _txtTimKiemMon.Clear();
             _txtTenMon.Focus();
         }
         //private void LamMoiMon()
