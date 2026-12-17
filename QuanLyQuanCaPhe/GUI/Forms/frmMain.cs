@@ -13,6 +13,10 @@ namespace QuanLyQuanCaPhe.GUI.Forms
     {
         private const string TrangChu = "Trang chủ";
 
+        private BufferedPanel _avatar;
+        private Label _lblUserName;
+        private Label _lblUserRole;
+
         private readonly Panel _content;
         private readonly Label _lblPageTitle;
         private readonly Label _lblDate;
@@ -21,6 +25,21 @@ namespace QuanLyQuanCaPhe.GUI.Forms
         private Control _currentPage;
 
         public bool DangXuat { get; private set; }
+
+        public void RefreshSessionInfo()
+        {
+            if (_lblUserName != null)
+            {
+                _lblUserName.Text = Session.TenNV;
+            }
+
+            if (_lblUserRole != null)
+            {
+                _lblUserRole.Text = Session.TenVaiTro;
+            }
+
+            _avatar?.Invalidate();
+        }
 
         public frmMain()
         {
@@ -215,7 +234,7 @@ namespace QuanLyQuanCaPhe.GUI.Forms
                 }
             };
 
-            var avatar = new BufferedPanel
+            _avatar = new BufferedPanel
             {
                 Location = new Point(18, 18),
                 Size = new Size(42, 42),
@@ -237,7 +256,7 @@ namespace QuanLyQuanCaPhe.GUI.Forms
                 }
             };
 
-            var lblName = new Label
+            _lblName = new Label
             {
                 Text = Session.TenNV,
                 Font = Theme.Bold(9.5f),
@@ -249,7 +268,7 @@ namespace QuanLyQuanCaPhe.GUI.Forms
                 BackColor = Color.Transparent
             };
 
-            var lblRole = new Label
+            _lblRole = new Label
             {
                 Text = Session.TenVaiTro,
                 Font = Theme.Font(8.5f),
@@ -276,9 +295,9 @@ namespace QuanLyQuanCaPhe.GUI.Forms
             btnLogout.FlatAppearance.MouseOverBackColor = Color.FromArgb(82, 58, 46);
             btnLogout.Click += BtnLogout_Click;
 
-            userPanel.Controls.Add(avatar);
-            userPanel.Controls.Add(lblName);
-            userPanel.Controls.Add(lblRole);
+            userPanel.Controls.Add(_avatar);
+            userPanel.Controls.Add(_lblName);
+            userPanel.Controls.Add(_lblRole);
             userPanel.Controls.Add(btnLogout);
 
             sidebar.Controls.Add(brand, 0, 0);
