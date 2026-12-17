@@ -660,7 +660,7 @@ Kết quả ghi vào `selftest.log` cạnh file chạy; dòng cuối là `KẾT 
 
 | STT | Trường hợp kiểm thử | Kết quả mong đợi | Kết quả |
 | :-: | :--- | :--- | :--- |
-| 1 | Đăng nhập đúng `admin/123456` | Vào màn hình Thống kê với đầy đủ menu | ✅ |
+| 1 | Đăng nhập đúng `admin/123456` | Vào màn hình chính với đầy đủ menu | ✅ |
 | 2 | Đăng nhập sai mật khẩu | Báo lỗi, không cho vào | ✅ |
 | 3 | Đăng nhập tài khoản "Nghỉ việc" | Báo lỗi |  |
 | 4 | Nhân viên đăng nhập | Ẩn Quản lý thẻ, Thực đơn, Nhà cung cấp, Nhập hàng, Nhân viên, Thống kê | ✅ |
