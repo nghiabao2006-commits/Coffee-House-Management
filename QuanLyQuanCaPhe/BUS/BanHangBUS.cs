@@ -14,12 +14,16 @@ namespace QuanLyQuanCaPhe.BUS
         public int LuuHoaDonTienMat(
             int maNhanVien,
             IReadOnlyList<(int MaMon, int SoLuong, decimal DonGia)> cacMon,
-            decimal tienKhachDua, int? maKhach = null, int? donBan = null, decimal giamGia = 0)
+            decimal tienKhachDua, int? maKhach = null, int? donBan = null, decimal giamGia = 0,
+            bool laQuanLy = false)
         {
             if (maNhanVien <= 0 || cacMon == null || cacMon.Count == 0)
             {
                 throw new InvalidOperationException("Cần đăng nhập và chọn món trước khi thu tiền.");
             }
+
+            if (giamGia > 0 && !laQuanLy)
+                throw new InvalidOperationException("Chỉ quản lý mới được áp dụng giảm giá.");
 
             var (monTheoThuTu, tongTien) = KiemTraVaChuanHoaMon(cacMon);
 
@@ -39,24 +43,36 @@ namespace QuanLyQuanCaPhe.BUS
                 tongTien,
                 giamGia,
                 monTheoThuTu);
-            return _dal.LuuHoaDonTienMat(hoaDon);
+            return _dal.LuuHoaDonTienMat(hoaDon, laQuanLy);
         }
 
         public DataTable TheSo() => _dal.TheSo();
         public DataTable BanTrong() => _dal.BanTrong();
         public DataTable DonDangMo(int maThe, int maNV) => _dal.DonDangMo(maThe, maNV);
-        public int LuuDonBan(int maNV,int maThe,int? maBan,int? maHD,int? maKhach,decimal giamGia,
-            IReadOnlyList<(int MaMon,int SoLuong,decimal DonGia)> mon)
+        public DataTable DonTamDangMo(int maNV)
         {
-            if (maNV <= 0 || maThe <= 0 || maHD is <= 0 || maBan is <= 0 ||
+            if (maNV <= 0) throw new InvalidOperationException("Cần đăng nhập để xem đơn chờ.");
+            return _dal.DonTamDangMo(maNV);
+        }
+        public DataTable ChiTietDonDangMo(int maHD, int maNV, bool laQuanLy = false)
+        {
+            if (maHD <= 0 || maNV <= 0) throw new InvalidOperationException("Đơn chờ không hợp lệ.");
+            return _dal.ChiTietDonDangMo(maHD, maNV, laQuanLy);
+        }
+        public int LuuDonBan(int maNV,int? maThe,int? maBan,int? maHD,int? maKhach,decimal giamGia,
+            IReadOnlyList<(int MaMon,int SoLuong,decimal DonGia)> mon, bool laQuanLy = false)
+        {
+            if (maNV <= 0 || maThe is <= 0 || maHD is <= 0 || maBan is <= 0 ||
                 mon == null || mon.Count == 0)
-                throw new InvalidOperationException("Cần nhân viên, thẻ và ít nhất một món.");
+                throw new InvalidOperationException("Cần nhân viên và ít nhất một món để lưu đơn.");
+            if (giamGia > 0 && !laQuanLy)
+                throw new InvalidOperationException("Chỉ quản lý mới được áp dụng giảm giá.");
             if (maKhach is <= 0)
                 throw new InvalidOperationException("Khách hàng không hợp lệ.");
             var (chiTiet, tongTien) = KiemTraVaChuanHoaMon(mon);
             if (giamGia < 0 || giamGia > tongTien || decimal.Truncate(giamGia) != giamGia)
                 throw new InvalidOperationException("Mức giảm giá không hợp lệ.");
-            return _dal.LuuDonBan(maNV,maThe,maBan,maHD,maKhach,giamGia,chiTiet);
+            return _dal.LuuDonBan(maNV,maThe,maBan,maHD,maKhach,giamGia,chiTiet,laQuanLy);
         }
 
         private static (ChiTietHoaDonDTO[] ChiTiet, decimal TongTien) KiemTraVaChuanHoaMon(
@@ -84,7 +100,7 @@ namespace QuanLyQuanCaPhe.BUS
             return (chiTiet, tongTien);
         }
 
-        public void BoDonBanRong(int maHoaDon,int maNV) => _dal.BoDonBanRong(maHoaDon,maNV);
+        public void BoDonBanRong(int maHoaDon,int maNV,bool laQuanLy = false) => _dal.BoDonBanRong(maHoaDon,maNV,laQuanLy);
 
         public List<(int MaMon, string TenMon, decimal Gia, int SoLuongTon)> LayMonDangBan()
         {

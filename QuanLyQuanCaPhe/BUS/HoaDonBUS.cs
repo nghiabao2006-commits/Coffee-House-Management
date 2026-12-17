@@ -18,6 +18,13 @@ namespace QuanLyQuanCaPhe.BUS
             return _dal.LayDanhSachHoaDon(PhamVi(maNhanVien,laQuanLy),maHoaDon,tuKhoa,trangThai,tuNgay,denNgay);
         }
 
+        public (int SoDaThu, decimal TongDaThu) LayTongDaThanhToan(int maNhanVien,int? maHoaDon,bool laQuanLy = false,
+            string tuKhoa = "",string trangThai = null,DateTime? tuNgay = null,DateTime? denNgay = null)
+        {
+            if (tuNgay > denNgay) throw new InvalidOperationException("Ngày bắt đầu phải trước hoặc bằng ngày kết thúc.");
+            return _dal.LayTongDaThanhToan(PhamVi(maNhanVien,laQuanLy),maHoaDon,tuKhoa,trangThai,tuNgay,denNgay);
+        }
+
         public void HuyDon(int id,bool laQuanLy)
         {
             if (!laQuanLy) throw new InvalidOperationException("Cần quyền quản lý để hủy hóa đơn.");

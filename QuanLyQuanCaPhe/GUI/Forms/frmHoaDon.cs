@@ -180,6 +180,9 @@ namespace QuanLyQuanCaPhe.GUI.Forms
             var xemChiTiet = TaoNut("Chi tiết", KieuNutPhu);
             xemChiTiet.Click += (_, _) => XemChiTiet();
 
+            var moLaiBanHang = TaoNut("Mở lại bán hàng", KieuNutChinhXanh);
+            moLaiBanHang.Click += (_, _) => MoLaiBanHang();
+
             var inDon = TaoNut("Xem bản in", KieuNutVang);
             inDon.Click += (_, _) => InDon();
 
@@ -193,6 +196,7 @@ namespace QuanLyQuanCaPhe.GUI.Forms
             thanhCongCu.Controls.Add(tatCa);
             thanhCongCu.Controls.Add(vachNgan);
             thanhCongCu.Controls.Add(xemChiTiet);
+            thanhCongCu.Controls.Add(moLaiBanHang);
             thanhCongCu.Controls.Add(inDon);
 
             if (Session.IsQuanLy)
@@ -425,7 +429,7 @@ namespace QuanLyQuanCaPhe.GUI.Forms
             boCuc.Controls.Add(thanhNut, 0, 2);
             hopThoai.CancelButton = dongLai;
             hopThoai.Controls.Add(boCuc);
-            hopThoai.ShowDialog(this);
+            hopThoai.ShowDialog(ChuSoHuu());
         }
 
         private static void ThemCotChiTiet(
@@ -480,7 +484,7 @@ namespace QuanLyQuanCaPhe.GUI.Forms
                 string tenKhach = Convert.ToString(dong["TenKH"])?.Trim();
                 string khach = string.IsNullOrWhiteSpace(tenKhach) ? "Khách lẻ" : tenKhach;
                 InvoicePrinter.XemTruoc(
-                    this,
+                    ChuSoHuu(),
                     $"{loai} #{id}",
                     $"{dong["TrangThai"]} · {dong["TheBan"]} · KH: {khach} · NV: {dong["TenNV"]}",
                     mon,
@@ -496,6 +500,45 @@ namespace QuanLyQuanCaPhe.GUI.Forms
             }
         }
 
+        private void MoLaiBanHang()
+        {
+            if (_bang.CurrentRow?.DataBoundItem is not DataRowView dong)
+            {
+                _trangThai.Text = "Chọn một hóa đơn chưa thanh toán để mở lại bán hàng.";
+                return;
+            }
+            if (Convert.ToString(dong["TrangThai"]) != "Chưa thanh toán")
+            {
+                _trangThai.Text = "Chỉ mở lại được hóa đơn đang ở trạng thái 'Chưa thanh toán'.";
+                return;
+            }
+
+            Button nutBanHang = TimNutDieuHuong(Parent?.FindForm(), "Bán hàng");
+            if (nutBanHang == null)
+            {
+                _trangThai.Text = "Không tìm thấy tab Bán hàng trên màn hình chính.";
+                return;
+            }
+
+            frmBanHang.DatDonCanMoLai((int)dong["MaHD"], Session.MaNV);
+            nutBanHang.PerformClick();
+        }
+
+        private static Button TimNutDieuHuong(Control root, string key)
+        {
+            if (root == null) return null;
+            foreach (Control c in root.Controls)
+            {
+                if (c is Button b && Equals(b.Tag, key))
+                {
+                    return b;
+                }
+                Button found = TimNutDieuHuong(c, key);
+                if (found != null) return found;
+            }
+            return null;
+        }
+
         private void HuyDon()
         {
             if (!Session.IsQuanLy || _bang.CurrentRow?.DataBoundItem is not DataRowView dong) return;
@@ -505,7 +548,7 @@ namespace QuanLyQuanCaPhe.GUI.Forms
                 _trangThai.Text = "Chỉ hủy được hóa đơn đang ở trạng thái 'Chưa thanh toán'.";
                 return;
             }
-            if (MessageBox.Show(this, $"Hủy đơn chờ #{ma} và trả thẻ về quầy?", Text,
+            if (MessageBox.Show(ChuSoHuu(), $"Hủy đơn chờ #{ma} và trả thẻ về quầy?", Text,
                     MessageBoxButtons.YesNo, MessageBoxIcon.Question) != DialogResult.Yes)
             {
                 return;
@@ -534,27 +577,30 @@ namespace QuanLyQuanCaPhe.GUI.Forms
 
             try
             {
+                string tuKhoaLoc = maHoaDon.HasValue ? string.Empty : noiDung;
+                string trangThaiLoc = _tinhTrang.SelectedIndex > 0 ? _tinhTrang.Text : null;
+                DateTime? tuNgayLoc = _tu.Checked ? _tu.Value.Date : null;
+                DateTime? denNgayLoc = _den.Checked ? _den.Value.Date : null;
+
                 DataTable danhSach = _hoaDon.LayDanhSachHoaDon(
                     Session.MaNV,
                     maHoaDon,
                     Session.IsQuanLy,
-                    maHoaDon.HasValue ? string.Empty : noiDung,
-                    _tinhTrang.SelectedIndex > 0 ? _tinhTrang.Text : null,
-                    _tu.Checked ? _tu.Value.Date : null,
-                    _den.Checked ? _den.Value.Date : null);
+                    tuKhoaLoc,
+                    trangThaiLoc,
+                    tuNgayLoc,
+                    denNgayLoc);
 
                 _bang.DataSource = danhSach;
 
-                decimal tongDaThu = 0;
-                int soDaThu = 0;
-                foreach (DataRow r in danhSach.Rows)
-                {
-                    if (Convert.ToString(r["TrangThai"]) == "Đã thanh toán" && r["ThanhTien"] is decimal tien)
-                    {
-                        tongDaThu += tien;
-                        soDaThu++;
-                    }
-                }
+                var (soDaThu, tongDaThu) = _hoaDon.LayTongDaThanhToan(
+                    Session.MaNV,
+                    maHoaDon,
+                    Session.IsQuanLy,
+                    tuKhoaLoc,
+                    trangThaiLoc,
+                    tuNgayLoc,
+                    denNgayLoc);
 
                 _kpiTongThu.Text = $"Đã thanh toán: {soDaThu} đơn  ·  {tongDaThu.ToString("N0", VanHoaVietNam)} đ";
                 _trangThai.Text = danhSach.Rows.Count == 0
@@ -574,6 +620,8 @@ namespace QuanLyQuanCaPhe.GUI.Forms
                 _trangThai.Text = ex.Message;
             }
         }
+
+        private IWin32Window ChuSoHuu() => TopLevel ? this : (Parent?.FindForm() ?? (IWin32Window)this);
 
         private static Label TaoNhanLoc(string text)
         {

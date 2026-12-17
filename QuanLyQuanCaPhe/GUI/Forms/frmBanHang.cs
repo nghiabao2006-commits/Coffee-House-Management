@@ -60,8 +60,8 @@ namespace QuanLyQuanCaPhe.GUI.Forms
         private readonly Label _tomTatTien = new Label();
         private readonly Label _chiTietGiamGia = new Label();
         private readonly Label _tongTien = new Label();
-        private readonly Button _chonThe = new Button { Text = "Mang đi · Chọn thẻ & bàn", UseMnemonic = false };
-        private readonly Button _luuDonBan = new Button { Text = "Lưu đơn bàn", UseMnemonic = false };
+        private readonly Button _chonThe = new Button { Text = "Mang đi · Chọn thẻ / Đơn chờ", UseMnemonic = false };
+        private readonly Button _luuDonBan = new Button { Text = "Lưu đơn chờ", UseMnemonic = false };
         private readonly Button _chonKhach = new Button { Text = "Khách lẻ · Chọn khách" };
         private readonly Button _boKhach = new Button { Text = "Khách lẻ" };
         private readonly Button _tangSoLuong = new Button { Text = "+ Tăng" };
@@ -90,6 +90,21 @@ namespace QuanLyQuanCaPhe.GUI.Forms
         private bool _choDoiSoatHoaDon;
         private bool _dangCapNhatBangDon;
 
+        // Giữ giỏ mang đi chưa lưu theo nhân viên khi frmMain Dispose form lúc chuyển tab
+        private static int _maNvNhap;
+        private static readonly List<DongDonHang> _gioNhapMangDi = new List<DongDonHang>();
+        private static int? _maKhachNhap;
+        private static string _tenKhachNhap;
+        private static decimal _giamGiaNhap;
+        private static int? _maHdCanMoLai;
+        private static int _maNvCanMoLai;
+
+        internal static void DatDonCanMoLai(int maHD, int maNV)
+        {
+            _maHdCanMoLai = maHD;
+            _maNvCanMoLai = maNV;
+        }
+
         public frmBanHang()
         {
             Text = "Bán hàng";
@@ -114,10 +129,98 @@ namespace QuanLyQuanCaPhe.GUI.Forms
             layout.Controls.Add(TaoKhuThucDon(), 0, 0);
             layout.Controls.Add(TaoKhuDonHang(), 1, 0);
             layout.Resize += (_, _) => CapNhatBoCucChinh(layout);
-            Shown += (_, _) => CapNhatBoCucChinh(layout);
+            Load += (_, _) =>
+            {
+                CapNhatBoCucChinh(layout);
+                MoDonDuocChuyenTuHoaDon();
+            };
             DpiChanged += (_, _) => CapNhatBoCucChinh(layout);
             Controls.Add(layout);
+
+            if (!(_maHdCanMoLai.HasValue && _maNvCanMoLai == Session.MaNV))
+            {
+                KhoiPhucGioNhapMangDi();
+            }
         }
+
+        private void MoDonDuocChuyenTuHoaDon()
+        {
+            if (!_maHdCanMoLai.HasValue || _maNvCanMoLai != Session.MaNV)
+            {
+                return;
+            }
+
+            int maHd = _maHdCanMoLai.Value;
+            _maHdCanMoLai = null;
+            _maNvCanMoLai = 0;
+            bool moThanhCong = ThaoTacDon(() => NapDonDangMo(_banHang.ChiTietDonDangMo(maHd, Session.MaNV, Session.IsQuanLy)));
+            if (!moThanhCong && !_donBan.HasValue && _donHang.Count == 0)
+            {
+                KhoiPhucGioNhapMangDi();
+            }
+        }
+
+        private void KhoiPhucGioNhapMangDi()
+        {
+            if (_maNvNhap != Session.MaNV || _gioNhapMangDi.Count == 0)
+            {
+                return;
+            }
+
+            _donHang.Clear();
+            foreach (DongDonHang dong in _gioNhapMangDi)
+            {
+                _donHang.Add(new DongDonHang(dong.MaMon, dong.TenMon, dong.DonGia, dong.SoLuongTon)
+                {
+                    SoLuong = dong.SoLuong
+                });
+            }
+            _maKhach = _maKhachNhap;
+            _tenKhach = _tenKhachNhap;
+            _chonKhach.Text = !string.IsNullOrWhiteSpace(_tenKhach)
+                ? "Khách: " + _tenKhach
+                : (_maKhach.HasValue ? $"Khách #{_maKhach}" : "Khách lẻ · Chọn khách");
+            _giamGia = _giamGiaNhap;
+            CapNhatHienThiDon(null);
+        }
+
+        private static void XoaGioNhapMangDi()
+        {
+            _maNvNhap = 0;
+            _gioNhapMangDi.Clear();
+            _maKhachNhap = null;
+            _tenKhachNhap = null;
+            _giamGiaNhap = 0;
+        }
+
+        protected override void Dispose(bool disposing)
+        {
+            if (disposing)
+            {
+                if (!_donBan.HasValue && !_maThe.HasValue && _donHang.Count > 0 && Session.MaNV > 0)
+                {
+                    _maNvNhap = Session.MaNV;
+                    _gioNhapMangDi.Clear();
+                    foreach (DongDonHang dong in _donHang)
+                    {
+                        _gioNhapMangDi.Add(new DongDonHang(dong.MaMon, dong.TenMon, dong.DonGia, dong.SoLuongTon)
+                        {
+                            SoLuong = dong.SoLuong
+                        });
+                    }
+                    _maKhachNhap = _maKhach;
+                    _tenKhachNhap = _tenKhach;
+                    _giamGiaNhap = _giamGia;
+                }
+                else
+                {
+                    XoaGioNhapMangDi();
+                }
+            }
+            base.Dispose(disposing);
+        }
+
+        private IWin32Window ChuSoHuu() => TopLevel ? this : (Parent?.FindForm() ?? (IWin32Window)this);
 
         private void CapNhatBoCucChinh(TableLayoutPanel layout)
         {
@@ -429,13 +532,10 @@ namespace QuanLyQuanCaPhe.GUI.Forms
             _luuDonBan.EnabledChanged += (_, _) => CapNhatGiaoDienNutLuuDon();
             _luuDonBan.Click += (_, _) => ThaoTacDon(() =>
             {
-                if (!_maThe.HasValue)
-                {
-                    ChonTheVaBan();
-                    if (!_maThe.HasValue) return;
-                }
                 LuuDonBan();
-                MessageBox.Show(this, $"Đã lưu đơn #{_donBan}.", Text,
+                int? maDaLuu = _donBan;
+                DatLaiDonHienTai();
+                MessageBox.Show(ChuSoHuu(), $"Đã lưu đơn chờ #{maDaLuu} vào hệ thống.\nSẵn sàng phục vụ khách tiếp theo.", Text,
                     MessageBoxButtons.OK, MessageBoxIcon.Information);
             });
 
@@ -449,7 +549,7 @@ namespace QuanLyQuanCaPhe.GUI.Forms
             _chonKhach.Click += (_, _) =>
             {
                 using var form = new frmKhachHang(true);
-                if (form.ShowDialog(this) == DialogResult.OK)
+                if (form.ShowDialog(ChuSoHuu()) == DialogResult.OK)
                 {
                     _maKhach = form.MaKhachDaChon;
                     _tenKhach = form.TenKhachDaChon?.Trim();
@@ -465,7 +565,23 @@ namespace QuanLyQuanCaPhe.GUI.Forms
             _boKhach.Padding = new Padding(10, 0, 10, 0);
             _boKhach.Margin = Padding.Empty;
             KieuNutPhu(_boKhach);
-            _boKhach.Click += (_, _) => DatKhachLe();
+            _boKhach.Click += (_, _) =>
+            {
+                if (_maKhach.HasValue)
+                {
+                    DatKhachLe();
+                    return;
+                }
+                if (_donHang.Count > 0 && !_donBan.HasValue)
+                {
+                    if (MessageBox.Show(ChuSoHuu(), "Xóa giỏ hiện tại chưa lưu để tạo đơn mới?", Text,
+                            MessageBoxButtons.YesNo, MessageBoxIcon.Question) != DialogResult.Yes)
+                    {
+                        return;
+                    }
+                }
+                DatLaiDonHienTai();
+            };
 
             khuThongTinPhucVu.Controls.Add(_chonThe, 0, 0);
             khuThongTinPhucVu.Controls.Add(_luuDonBan, 1, 0);
@@ -772,7 +888,7 @@ namespace QuanLyQuanCaPhe.GUI.Forms
 
             if ((dong?.SoLuong ?? 0) >= soLuongTon)
             {
-                MessageBox.Show(this, "Số lượng đã đạt mức tồn khi tải thực đơn.",
+                MessageBox.Show(ChuSoHuu(), "Số lượng đã đạt mức tồn khi tải thực đơn.",
                     "Tồn kho", MessageBoxButtons.OK, MessageBoxIcon.Information);
                 return;
             }
@@ -879,7 +995,7 @@ namespace QuanLyQuanCaPhe.GUI.Forms
         {
             if (_donBan.HasValue)
             {
-                _nhanCheDoDon.Text = $"Đơn bàn #{_donBan}";
+                _nhanCheDoDon.Text = _maThe.HasValue ? $"Đơn bàn #{_donBan}" : $"Đơn chờ #{_donBan}";
                 _nhanCheDoDon.BackColor = NenChon;
             }
             else if (_maThe.HasValue)
@@ -895,7 +1011,16 @@ namespace QuanLyQuanCaPhe.GUI.Forms
 
             _luuDonBan.Enabled = _donHang.Count > 0 && !_choDoiSoatHoaDon;
             CapNhatGiaoDienNutLuuDon();
-            _boKhach.Enabled = _maKhach.HasValue && !_choDoiSoatHoaDon;
+            if (_maKhach.HasValue)
+            {
+                _boKhach.Text = "Khách lẻ";
+                _boKhach.Enabled = !_choDoiSoatHoaDon;
+            }
+            else
+            {
+                _boKhach.Text = "Đơn mới";
+                _boKhach.Enabled = !_choDoiSoatHoaDon && (_donHang.Count > 0 || _donBan.HasValue || _maThe.HasValue);
+            }
         }
 
         private void CapNhatGiaoDienNutLuuDon()
@@ -907,25 +1032,15 @@ namespace QuanLyQuanCaPhe.GUI.Forms
 
             if (!_luuDonBan.Enabled)
             {
-                _luuDonBan.Text = _maThe.HasValue || _donHang.Count == 0 ? "Lưu đơn bàn" : "Chọn thẻ & lưu";
+                _luuDonBan.Text = _maThe.HasValue ? "Lưu đơn bàn" : "Lưu đơn chờ";
                 _luuDonBan.BackColor = NenTat;
                 _luuDonBan.ForeColor = ChuPhu;
                 _luuDonBan.FlatAppearance.BorderColor = VienQuay;
                 _luuDonBan.Cursor = Cursors.Default;
             }
-            else if (!_maThe.HasValue)
-            {
-                _luuDonBan.Text = "Chọn thẻ & lưu";
-                _luuDonBan.BackColor = Color.White;
-                _luuDonBan.ForeColor = XanhQuay;
-                _luuDonBan.FlatAppearance.BorderColor = XanhQuay;
-                _luuDonBan.FlatAppearance.MouseOverBackColor = NenPhu;
-                _luuDonBan.FlatAppearance.MouseDownBackColor = NenChon;
-                _luuDonBan.Cursor = Cursors.Hand;
-            }
             else
             {
-                _luuDonBan.Text = "Lưu đơn bàn";
+                _luuDonBan.Text = _maThe.HasValue ? "Lưu đơn bàn" : "Lưu đơn chờ";
                 _luuDonBan.BackColor = XanhQuay;
                 _luuDonBan.ForeColor = Color.White;
                 _luuDonBan.FlatAppearance.BorderColor = XanhQuay;
@@ -1136,7 +1251,7 @@ namespace QuanLyQuanCaPhe.GUI.Forms
             hopThoai.ActiveControl = oTienKhachDua;
             CapNhatTienThoi();
 
-            if (hopThoai.ShowDialog(this) != DialogResult.OK)
+            if (hopThoai.ShowDialog(ChuSoHuu()) != DialogResult.OK)
             {
                 return;
             }
@@ -1154,21 +1269,21 @@ namespace QuanLyQuanCaPhe.GUI.Forms
                     (dong.MaMon, dong.SoLuong, dong.DonGia)).ToArray();
 
                 maHoaDon = _banHang.LuuHoaDonTienMat(
-                    Session.MaNV, cacMon, tienKhachDua, _maKhach, _donBan, _giamGia);
+                    Session.MaNV, cacMon, tienKhachDua, _maKhach, _donBan, _giamGia, Session.IsQuanLy);
             }
             catch (DataException ex)
             {
                 _choDoiSoatHoaDon = true;
                 _thuTienMat.Enabled = false;
                 CapNhatTrangThaiPhucVu();
-                MessageBox.Show(this, ex.Message, "Cần đối soát",
+                MessageBox.Show(ChuSoHuu(), ex.Message, "Cần đối soát",
                     MessageBoxButtons.OK, MessageBoxIcon.Warning);
                 return;
             }
             catch (InvalidOperationException ex)
             {
                 _thuTienMat.Enabled = _donHang.Count > 0 && !_choDoiSoatHoaDon;
-                MessageBox.Show(this, ex.Message, "Chưa lưu hóa đơn",
+                MessageBox.Show(ChuSoHuu(), ex.Message, "Chưa lưu hóa đơn",
                     MessageBoxButtons.OK, MessageBoxIcon.Warning);
                 if (ex.Message.Contains("Đơn bàn", StringComparison.Ordinal))
                 {
@@ -1179,7 +1294,7 @@ namespace QuanLyQuanCaPhe.GUI.Forms
             catch (SqlException)
             {
                 _thuTienMat.Enabled = _donHang.Count > 0 && !_choDoiSoatHoaDon;
-                MessageBox.Show(this,
+                MessageBox.Show(ChuSoHuu(),
                     "Giao dịch SQL không hoàn tất. Giỏ hàng vẫn còn để bạn kiểm tra.",
                     "Chưa lưu hóa đơn", MessageBoxButtons.OK, MessageBoxIcon.Error);
                 return;
@@ -1189,7 +1304,7 @@ namespace QuanLyQuanCaPhe.GUI.Forms
             DatLaiDonHienTai();
 
             MessageBox.Show(
-                this,
+                ChuSoHuu(),
                 $"Đã lưu hóa đơn #{maHoaDon}.\nTiền thối: {DinhDangTien(tienThoi)}",
                 "Thu tiền mặt",
                 MessageBoxButtons.OK,
@@ -1201,7 +1316,8 @@ namespace QuanLyQuanCaPhe.GUI.Forms
             _donHang.Clear();
             _giamGia = 0;
             _maThe = _maBan = _donBan = null;
-            _chonThe.Text = "Mang đi · Chọn thẻ & bàn";
+            _chonThe.Text = "Mang đi · Chọn thẻ / Đơn chờ";
+            XoaGioNhapMangDi();
             _napLaiThucDon?.Invoke();
             DatKhachLe();
             CapNhatHienThiDon(null);
@@ -1217,7 +1333,7 @@ namespace QuanLyQuanCaPhe.GUI.Forms
             }
             catch (InvalidOperationException ex)
             {
-                MessageBox.Show(this, ex.Message, Text, MessageBoxButtons.OK, MessageBoxIcon.Warning);
+                MessageBox.Show(ChuSoHuu(), ex.Message, Text, MessageBoxButtons.OK, MessageBoxIcon.Warning);
                 if (ex.Message.Contains("Đơn bàn", StringComparison.Ordinal))
                 {
                     DatLaiDonHienTai();
@@ -1225,7 +1341,7 @@ namespace QuanLyQuanCaPhe.GUI.Forms
             }
             catch (SqlException)
             {
-                MessageBox.Show(this,
+                MessageBox.Show(ChuSoHuu(),
                     "SQL Server chưa xử lý được đơn. Kiểm tra trạng thái trước khi thử lại.",
                     Text, MessageBoxButtons.OK, MessageBoxIcon.Error);
             }
@@ -1234,10 +1350,10 @@ namespace QuanLyQuanCaPhe.GUI.Forms
 
         private void LuuDonBan()
         {
-            if (!_maThe.HasValue) throw new InvalidOperationException("Chọn thẻ và bàn trước.");
-            _donBan = _banHang.LuuDonBan(Session.MaNV, _maThe.Value, _maBan, _donBan, _maKhach, _giamGia,
-                _donHang.Select(d => (d.MaMon, d.SoLuong, d.DonGia)).ToArray());
-            _chonThe.Text = $"Đơn bàn #{_donBan}";
+            if (_donHang.Count == 0) throw new InvalidOperationException("Chưa có món trong đơn để lưu.");
+            _donBan = _banHang.LuuDonBan(Session.MaNV, _maThe, _maBan, _donBan, _maKhach, _giamGia,
+                _donHang.Select(d => (d.MaMon, d.SoLuong, d.DonGia)).ToArray(), Session.IsQuanLy);
+            _chonThe.Text = _maThe.HasValue ? $"Đơn bàn #{_donBan}" : $"Đơn chờ #{_donBan}";
             CapNhatTrangThaiPhucVu();
         }
 
@@ -1334,10 +1450,50 @@ namespace QuanLyQuanCaPhe.GUI.Forms
                 Margin = Padding.Empty
             };
 
+            var dsDonCho = _banHang.DonTamDangMo(Session.MaNV);
+            dsDonCho.Columns.Add("Nhan", typeof(string));
+            foreach (DataRow dong in dsDonCho.Rows)
+            {
+                decimal tien = dong["ThanhTien"] is decimal t ? t : 0m;
+                dong["Nhan"] = $"Đơn #{dong["MaHD"]} · {dong["NguonDon"]} · {dong["TenKH"]} ({DinhDangTien(tien)})";
+            }
+
+            var donChoBox = new ComboBox
+            {
+                Dock = DockStyle.Fill,
+                Width = 430,
+                Font = new Font("Segoe UI", 10F),
+                DropDownStyle = ComboBoxStyle.DropDownList,
+                DisplayMember = "Nhan",
+                ValueMember = "MaHD",
+                DataSource = dsDonCho,
+                Enabled = dsDonCho.Rows.Count > 0,
+                Margin = new Padding(0, 4, 0, 10)
+            };
+
+            var moDonCho = new Button
+            {
+                Text = "Mở đơn chờ đã lưu",
+                Width = 175,
+                Height = 40,
+                Enabled = dsDonCho.Rows.Count > 0 && _donHang.Count == 0,
+                Margin = new Padding(8, 0, 0, 0)
+            };
+            KieuNutVang(moDonCho);
+            int? maDonChoChon = null;
+            moDonCho.Click += (_, _) =>
+            {
+                if (donChoBox.SelectedValue is int maHd)
+                {
+                    maDonChoChon = maHd;
+                    hop.DialogResult = DialogResult.Yes;
+                }
+            };
+
             var chon = new Button
             {
-                Text = "Xác nhận chọn",
-                Width = 140,
+                Text = "Xác nhận chọn thẻ",
+                Width = 155,
                 Height = 40,
                 DialogResult = DialogResult.OK,
                 Margin = new Padding(8, 0, 0, 0)
@@ -1347,7 +1503,7 @@ namespace QuanLyQuanCaPhe.GUI.Forms
             var huy = new Button
             {
                 Text = "Đóng",
-                Width = 96,
+                Width = 88,
                 Height = 40,
                 DialogResult = DialogResult.Cancel,
                 Margin = Padding.Empty
@@ -1355,6 +1511,7 @@ namespace QuanLyQuanCaPhe.GUI.Forms
             KieuNutPhu(huy);
 
             thanhNut.Controls.Add(chon);
+            thanhNut.Controls.Add(moDonCho);
             thanhNut.Controls.Add(huy);
 
             boCuc.Controls.Add(new Label { Text = "1. Chọn thẻ số", AutoSize = true, Font = ChuNut });
@@ -1362,13 +1519,28 @@ namespace QuanLyQuanCaPhe.GUI.Forms
             boCuc.Controls.Add(new Label { Text = "2. Bàn trống (khi cấp thẻ mới)", AutoSize = true, Font = ChuNut });
             boCuc.Controls.Add(ban);
             boCuc.Controls.Add(goiY);
+            boCuc.Controls.Add(new Label
+            {
+                Text = dsDonCho.Rows.Count > 0
+                    ? $"Hoặc mở lại đơn chờ chưa thanh toán ({dsDonCho.Rows.Count} đơn):"
+                    : "Chưa có đơn chờ chưa thanh toán:",
+                AutoSize = true,
+                Font = ChuNut
+            });
+            boCuc.Controls.Add(donChoBox);
             boCuc.Controls.Add(thanhNut);
 
             hop.Controls.Add(boCuc);
             hop.AcceptButton = chon;
             hop.CancelButton = huy;
 
-            if (hop.ShowDialog(this) != DialogResult.OK) return;
+            DialogResult kq = hop.ShowDialog(ChuSoHuu());
+            if (kq == DialogResult.Yes && maDonChoChon.HasValue)
+            {
+                NapDonDangMo(_banHang.ChiTietDonDangMo(maDonChoChon.Value, Session.MaNV, Session.IsQuanLy));
+                return;
+            }
+            if (kq != DialogResult.OK) return;
             if (the.SelectedValue is not int maThe)
                 throw new InvalidOperationException("Không có thẻ số khả dụng để chọn.");
 
@@ -1387,18 +1559,24 @@ namespace QuanLyQuanCaPhe.GUI.Forms
             if (!DangOQuay() && _donHang.Count > 0)
                 throw new InvalidOperationException("Hãy hoàn tất đơn đang mở trước khi đổi thẻ.");
 
-            DataTable don = _banHang.DonDangMo(maThe, Session.MaNV);
+            NapDonDangMo(_banHang.DonDangMo(maThe, Session.MaNV));
+        }
+
+        private void NapDonDangMo(DataTable don)
+        {
             if (don.Rows.Count == 0)
-                throw new InvalidOperationException("Thẻ chưa có đơn mở thuộc nhân viên đang đăng nhập.");
-            _maThe = maThe;
-            _maBan = null;
+                throw new InvalidOperationException("Không tìm thấy đơn mở thuộc nhân viên đang đăng nhập.");
+
+            _donHang.Clear();
+            _maThe = don.Columns.Contains("MaThe") && don.Rows[0]["MaThe"] is int maThe ? maThe : null;
+            _maBan = don.Columns.Contains("MaBan") && don.Rows[0]["MaBan"] is int maBan ? maBan : null;
             _donBan = (int)don.Rows[0]["MaHD"];
             _giamGia = (decimal)don.Rows[0]["GiamGia"];
             _maKhach = don.Rows[0]["MaKH"] is int maKhach ? maKhach : null;
             string tenKhach = Convert.ToString(don.Rows[0]["TenKH"])?.Trim();
             _tenKhach = string.IsNullOrWhiteSpace(tenKhach) ? null : tenKhach;
             _chonKhach.Text = _tenKhach != null ? "Khách: " + _tenKhach : "Khách lẻ · Chọn khách";
-            _chonThe.Text = $"Đơn bàn #{_donBan}";
+            _chonThe.Text = _maThe.HasValue ? $"Đơn bàn #{_donBan}" : $"Đơn chờ #{_donBan}";
             foreach (DataRow dong in don.Rows)
             {
                 if (dong.IsNull("MaMon")) continue;
@@ -1511,7 +1689,7 @@ namespace QuanLyQuanCaPhe.GUI.Forms
             hop.AcceptButton = chon;
             hop.CancelButton = huy;
 
-            if (hop.ShowDialog(this) != DialogResult.OK) return;
+            if (hop.ShowDialog(ChuSoHuu()) != DialogResult.OK) return;
             decimal giamGiaCu = _giamGia;
             _giamGia = tien.Value;
             if (_donBan.HasValue && !ThaoTacDon(LuuDonBan))
@@ -1603,7 +1781,7 @@ namespace QuanLyQuanCaPhe.GUI.Forms
                 {
                     string khach = string.IsNullOrWhiteSpace(_tenKhach) ? "Khách lẻ" : _tenKhach;
                     InvoicePrinter.XemTruoc(
-                        this,
+                        ChuSoHuu(),
                         "Phiếu tạm tính",
                         $"{_chonThe.Text} · KH: {khach} · NV: {Session.TenNV}",
                         _donHang.Select(dong => (dong.TenMon, dong.SoLuong, dong.DonGia)).ToArray(),
@@ -1611,7 +1789,7 @@ namespace QuanLyQuanCaPhe.GUI.Forms
                 }
                 catch (InvalidPrinterException)
                 {
-                    MessageBox.Show(this, "Hãy cấu hình máy in mặc định rồi thử lại.", Text,
+                    MessageBox.Show(ChuSoHuu(), "Hãy cấu hình máy in mặc định rồi thử lại.", Text,
                         MessageBoxButtons.OK, MessageBoxIcon.Warning);
                 }
             };
@@ -1684,12 +1862,12 @@ namespace QuanLyQuanCaPhe.GUI.Forms
 
             if (_donBan.HasValue && _donHang.Count == 1)
             {
-                if (MessageBox.Show(this, "Xóa món cuối và trả thẻ về quầy?", Text,
+                if (MessageBox.Show(ChuSoHuu(), "Xóa món cuối và trả thẻ về quầy?", Text,
                         MessageBoxButtons.YesNo, MessageBoxIcon.Question) != DialogResult.Yes)
                 {
                     return;
                 }
-                if (!ThaoTacDon(() => _banHang.BoDonBanRong(_donBan.Value, Session.MaNV)))
+                if (!ThaoTacDon(() => _banHang.BoDonBanRong(_donBan.Value, Session.MaNV, Session.IsQuanLy)))
                 {
                     return;
                 }
@@ -1703,7 +1881,10 @@ namespace QuanLyQuanCaPhe.GUI.Forms
             _donHang.RemoveAt(viTri);
             if (_donBan.HasValue && !ThaoTacDon(LuuDonBan))
             {
-                _donHang.Insert(viTri, dong);
+                if (_donBan.HasValue)
+                {
+                    _donHang.Insert(viTri, dong);
+                }
                 return;
             }
 
@@ -1911,6 +2092,11 @@ namespace QuanLyQuanCaPhe.GUI.Forms
             }
 
             return ketQua.ToString();
+        }
+
+        private void InitializeComponent()
+        {
+
         }
 
         private static string DinhDangTien(decimal soTien)
