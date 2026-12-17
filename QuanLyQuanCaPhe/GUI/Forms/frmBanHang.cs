@@ -1125,6 +1125,10 @@ namespace QuanLyQuanCaPhe.GUI.Forms
                 _thuTienMat.Enabled = _donHang.Count > 0 && !_choDoiSoatHoaDon;
                 MessageBox.Show(this, ex.Message, "Chưa lưu hóa đơn",
                     MessageBoxButtons.OK, MessageBoxIcon.Warning);
+                if (ex.Message.Contains("Đơn bàn", StringComparison.Ordinal))
+                {
+                    DatLaiDonHienTai();
+                }
                 return;
             }
             catch (SqlException)
@@ -1137,13 +1141,7 @@ namespace QuanLyQuanCaPhe.GUI.Forms
             }
 
             decimal tienThoi = tienKhachDua - canThu;
-            _donHang.Clear();
-            _giamGia = 0;
-            _napLaiThucDon?.Invoke();
-            DatKhachLe();
-            _maThe = _maBan = _donBan = null;
-            _chonThe.Text = "Mang đi · Chọn thẻ & bàn";
-            CapNhatHienThiDon(null);
+            DatLaiDonHienTai();
 
             MessageBox.Show(
                 this,
@@ -1151,6 +1149,17 @@ namespace QuanLyQuanCaPhe.GUI.Forms
                 "Thu tiền mặt",
                 MessageBoxButtons.OK,
                 MessageBoxIcon.Information);
+        }
+
+        private void DatLaiDonHienTai()
+        {
+            _donHang.Clear();
+            _giamGia = 0;
+            _maThe = _maBan = _donBan = null;
+            _chonThe.Text = "Mang đi · Chọn thẻ & bàn";
+            _napLaiThucDon?.Invoke();
+            DatKhachLe();
+            CapNhatHienThiDon(null);
         }
 
         private bool ThaoTacDon(Action action)
@@ -1164,6 +1173,10 @@ namespace QuanLyQuanCaPhe.GUI.Forms
             catch (InvalidOperationException ex)
             {
                 MessageBox.Show(this, ex.Message, Text, MessageBoxButtons.OK, MessageBoxIcon.Warning);
+                if (ex.Message.Contains("Đơn bàn", StringComparison.Ordinal))
+                {
+                    DatLaiDonHienTai();
+                }
             }
             catch (SqlException)
             {
@@ -1310,7 +1323,9 @@ namespace QuanLyQuanCaPhe.GUI.Forms
             hop.AcceptButton = chon;
             hop.CancelButton = huy;
 
-            if (hop.ShowDialog(this) != DialogResult.OK || the.SelectedValue is not int maThe) return;
+            if (hop.ShowDialog(this) != DialogResult.OK) return;
+            if (the.SelectedValue is not int maThe)
+                throw new InvalidOperationException("Không có thẻ số khả dụng để chọn.");
 
             if (DangOQuay())
             {
@@ -1449,10 +1464,14 @@ namespace QuanLyQuanCaPhe.GUI.Forms
             hop.CancelButton = huy;
 
             if (hop.ShowDialog(this) != DialogResult.OK) return;
+            decimal giamGiaCu = _giamGia;
             _giamGia = tien.Value;
-            if (_donBan.HasValue)
+            if (_donBan.HasValue && !ThaoTacDon(LuuDonBan))
             {
-                ThaoTacDon(LuuDonBan);
+                if (_donBan.HasValue)
+                {
+                    _giamGia = giamGiaCu;
+                }
             }
             CapNhatHienThiDon(LayMonDangChon());
         }

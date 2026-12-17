@@ -358,6 +358,18 @@ namespace QuanLyQuanCaPhe.GUI.Forms
                 Margin = Padding.Empty
             };
 
+            void DinhDangBangChiTiet()
+            {
+                if (bang.Columns["MaMon"] != null)
+                {
+                    bang.Columns["MaMon"].Visible = false;
+                }
+                DinhDangCot(bang, "Mon", "Món nhập kho", 42F, 160);
+                DinhDangCot(bang, "SoLuong", "Số lượng", 14F, 80, canGiua: true);
+                DinhDangCot(bang, "DonGiaNhap", "Đơn giá nhập (đ)", 22F, 120, laTien: true);
+                DinhDangCot(bang, "ThanhTien", "Thành tiền (đ)", 22F, 130, laTien: true);
+            }
+
             void HienThi()
             {
                 var table = new DataTable();
@@ -375,14 +387,10 @@ namespace QuanLyQuanCaPhe.GUI.Forms
                     total += tien;
                 }
                 bang.DataSource = table;
-                if (bang.Columns["MaMon"] != null)
+                if (hop.Visible)
                 {
-                    bang.Columns["MaMon"].Visible = false;
+                    DinhDangBangChiTiet();
                 }
-                DinhDangCot(bang, "Mon", "Món nhập kho", 42F, 160);
-                DinhDangCot(bang, "SoLuong", "Số lượng", 14F, 80, canGiua: true);
-                DinhDangCot(bang, "DonGiaNhap", "Đơn giá nhập (đ)", 22F, 120, laTien: true);
-                DinhDangCot(bang, "ThanhTien", "Thành tiền (đ)", 22F, 130, laTien: true);
 
                 tong.Text = $"Tổng tiền phiếu ({cacMon.Count} dòng):  {total.ToString("N0", VanHoaVietNam)} đ";
             }
@@ -535,6 +543,7 @@ namespace QuanLyQuanCaPhe.GUI.Forms
 
             hop.CancelButton = nutDong;
             hop.Controls.Add(boCuc);
+            hop.Shown += (_, _) => DinhDangBangChiTiet();
             HienThi();
 
             if (hop.ShowDialog(this) == DialogResult.OK) Tai();

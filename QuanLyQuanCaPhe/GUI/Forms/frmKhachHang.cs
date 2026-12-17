@@ -443,16 +443,19 @@ namespace QuanLyQuanCaPhe.GUI.Forms
             theBang.Controls.Add(bang);
             bang.DataSource = lichSu;
 
-            DinhDangCot(bang, "MaHD", "Mã HĐ", 12F, 70);
-            if (bang.Columns["NgayThanhToan"] != null)
+            form.Shown += (_, _) =>
             {
-                bang.Columns["NgayThanhToan"].HeaderText = "Thời gian thanh toán";
-                bang.Columns["NgayThanhToan"].FillWeight = 28F;
-                bang.Columns["NgayThanhToan"].DefaultCellStyle.Format = "dd/MM/yyyy HH:mm";
-            }
-            DinhDangCot(bang, "ThanhTien", "Thành tiền (đ)", 22F, 110, canPhai: true, dinhDangSo: true);
-            DinhDangCot(bang, "PhuongThucThanhToan", "Phương thức", 18F, 100);
-            DinhDangCot(bang, "TrangThai", "Trạng thái", 20F, 110);
+                DinhDangCot(bang, "MaHD", "Mã HĐ", 12F, 70);
+                if (bang.Columns["NgayThanhToan"] != null)
+                {
+                    bang.Columns["NgayThanhToan"].HeaderText = "Thời gian thanh toán";
+                    bang.Columns["NgayThanhToan"].FillWeight = 28F;
+                    bang.Columns["NgayThanhToan"].DefaultCellStyle.Format = "dd/MM/yyyy HH:mm";
+                }
+                DinhDangCot(bang, "ThanhTien", "Thành tiền (đ)", 22F, 110, canPhai: true, dinhDangSo: true);
+                DinhDangCot(bang, "PhuongThucThanhToan", "Phương thức", 18F, 100);
+                DinhDangCot(bang, "TrangThai", "Trạng thái", 20F, 110);
+            };
 
             var dongNut = new Button
             {

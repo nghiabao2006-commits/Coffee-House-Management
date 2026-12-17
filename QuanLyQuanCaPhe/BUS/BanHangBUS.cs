@@ -51,6 +51,8 @@ namespace QuanLyQuanCaPhe.BUS
             if (maNV <= 0 || maThe <= 0 || maHD is <= 0 || maBan is <= 0 ||
                 mon == null || mon.Count == 0)
                 throw new InvalidOperationException("Cần nhân viên, thẻ và ít nhất một món.");
+            if (maKhach is <= 0)
+                throw new InvalidOperationException("Khách hàng không hợp lệ.");
             var (chiTiet, tongTien) = KiemTraVaChuanHoaMon(mon);
             if (giamGia < 0 || giamGia > tongTien || decimal.Truncate(giamGia) != giamGia)
                 throw new InvalidOperationException("Mức giảm giá không hợp lệ.");

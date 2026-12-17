@@ -63,12 +63,14 @@ namespace QuanLyQuanCaPhe.DAL
             using var phieu = new SqlCommand(@"
                 UPDATE dbo.PhieuNhap SET TrangThai=@TrangThai
                 WHERE MaPN=@Id AND TrangThai=N'Chờ xác nhận'
-                AND (@XacNhan=0 OR EXISTS (SELECT 1 FROM dbo.ChiTietPhieuNhap WHERE MaPN=@Id));", cn, tx);
+                AND (@XacNhan=0 OR (EXISTS (SELECT 1 FROM dbo.ChiTietPhieuNhap WHERE MaPN=@Id)
+                    AND EXISTS (SELECT 1 FROM dbo.NhaCungCap n
+                                WHERE n.MaNCC=dbo.PhieuNhap.MaNCC AND n.TrangThai=N'Đang hợp tác')));", cn, tx);
             Int(phieu,"@Id",ma);
             phieu.Parameters.Add("@XacNhan",SqlDbType.Bit).Value = xacNhan;
             phieu.Parameters.Add("@TrangThai",SqlDbType.NVarChar,30).Value = xacNhan ? "Đã xác nhận" : "Đã hủy";
             if (phieu.ExecuteNonQuery() != 1)
-                throw new InvalidOperationException("Phiếu không còn chờ xác nhận hoặc không có món.");
+                throw new InvalidOperationException("Phiếu không còn chờ xác nhận, không có món hoặc nhà cung cấp đã ngừng hợp tác.");
             if (xacNhan)
             {
                 using var ton = new SqlCommand(@"

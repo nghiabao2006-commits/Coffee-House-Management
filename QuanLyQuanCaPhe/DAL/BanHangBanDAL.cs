@@ -34,6 +34,14 @@ namespace QuanLyQuanCaPhe.DAL
             using var cn = new SqlConnection(DatabaseHelper.ConnectionString);
             cn.Open();
             using var tx = cn.BeginTransaction();
+            if (maKhach.HasValue)
+            {
+                using var kh = new SqlCommand(@"SELECT 1 FROM dbo.KhachHang
+                    WHERE MaKH=@Kh AND TrangThai=N'Đang hoạt động';", cn, tx);
+                Int(kh, "@Kh", maKhach);
+                if (kh.ExecuteScalar() == null)
+                    throw new InvalidOperationException("Khách hàng đã ngừng hoạt động. Hãy chọn lại khách.");
+            }
             if (!maHD.HasValue)
             {
                 if (!maBan.HasValue) throw new InvalidOperationException("Chọn bàn trống để cấp thẻ.");
