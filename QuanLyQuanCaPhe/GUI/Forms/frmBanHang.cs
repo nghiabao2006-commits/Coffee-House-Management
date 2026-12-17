@@ -60,8 +60,8 @@ namespace QuanLyQuanCaPhe.GUI.Forms
         private readonly Label _tomTatTien = new Label();
         private readonly Label _chiTietGiamGia = new Label();
         private readonly Label _tongTien = new Label();
-        private readonly Button _chonThe = new Button { Text = "Mang đi · Chọn thẻ & bàn" };
-        private readonly Button _luuDonBan = new Button { Text = "Lưu đơn bàn" };
+        private readonly Button _chonThe = new Button { Text = "Mang đi · Chọn thẻ & bàn", UseMnemonic = false };
+        private readonly Button _luuDonBan = new Button { Text = "Lưu đơn bàn", UseMnemonic = false };
         private readonly Button _chonKhach = new Button { Text = "Khách lẻ · Chọn khách" };
         private readonly Button _boKhach = new Button { Text = "Khách lẻ" };
         private readonly Button _tangSoLuong = new Button { Text = "+ Tăng" };
@@ -426,8 +426,14 @@ namespace QuanLyQuanCaPhe.GUI.Forms
             _luuDonBan.Padding = new Padding(10, 0, 10, 0);
             _luuDonBan.Margin = new Padding(0, 0, 0, 6);
             KieuNutChinhXanh(_luuDonBan);
+            _luuDonBan.EnabledChanged += (_, _) => CapNhatGiaoDienNutLuuDon();
             _luuDonBan.Click += (_, _) => ThaoTacDon(() =>
             {
+                if (!_maThe.HasValue)
+                {
+                    ChonTheVaBan();
+                    if (!_maThe.HasValue) return;
+                }
                 LuuDonBan();
                 MessageBox.Show(this, $"Đã lưu đơn #{_donBan}.", Text,
                     MessageBoxButtons.OK, MessageBoxIcon.Information);
@@ -887,8 +893,46 @@ namespace QuanLyQuanCaPhe.GUI.Forms
                 _nhanCheDoDon.BackColor = NenNut;
             }
 
-            _luuDonBan.Enabled = _maThe.HasValue && _donHang.Count > 0 && !_choDoiSoatHoaDon;
+            _luuDonBan.Enabled = _donHang.Count > 0 && !_choDoiSoatHoaDon;
+            CapNhatGiaoDienNutLuuDon();
             _boKhach.Enabled = _maKhach.HasValue && !_choDoiSoatHoaDon;
+        }
+
+        private void CapNhatGiaoDienNutLuuDon()
+        {
+            _luuDonBan.UseVisualStyleBackColor = false;
+            _luuDonBan.FlatStyle = FlatStyle.Flat;
+            _luuDonBan.FlatAppearance.BorderSize = 1;
+            _luuDonBan.Font = ChuNut;
+
+            if (!_luuDonBan.Enabled)
+            {
+                _luuDonBan.Text = _maThe.HasValue || _donHang.Count == 0 ? "Lưu đơn bàn" : "Chọn thẻ & lưu";
+                _luuDonBan.BackColor = NenTat;
+                _luuDonBan.ForeColor = ChuPhu;
+                _luuDonBan.FlatAppearance.BorderColor = VienQuay;
+                _luuDonBan.Cursor = Cursors.Default;
+            }
+            else if (!_maThe.HasValue)
+            {
+                _luuDonBan.Text = "Chọn thẻ & lưu";
+                _luuDonBan.BackColor = Color.White;
+                _luuDonBan.ForeColor = XanhQuay;
+                _luuDonBan.FlatAppearance.BorderColor = XanhQuay;
+                _luuDonBan.FlatAppearance.MouseOverBackColor = NenPhu;
+                _luuDonBan.FlatAppearance.MouseDownBackColor = NenChon;
+                _luuDonBan.Cursor = Cursors.Hand;
+            }
+            else
+            {
+                _luuDonBan.Text = "Lưu đơn bàn";
+                _luuDonBan.BackColor = XanhQuay;
+                _luuDonBan.ForeColor = Color.White;
+                _luuDonBan.FlatAppearance.BorderColor = XanhQuay;
+                _luuDonBan.FlatAppearance.MouseOverBackColor = XanhDamHover;
+                _luuDonBan.FlatAppearance.MouseDownBackColor = Color.FromArgb(24, 58, 43);
+                _luuDonBan.Cursor = Cursors.Hand;
+            }
         }
 
         private void MoHopThuTienMat()
@@ -1116,6 +1160,7 @@ namespace QuanLyQuanCaPhe.GUI.Forms
             {
                 _choDoiSoatHoaDon = true;
                 _thuTienMat.Enabled = false;
+                CapNhatTrangThaiPhucVu();
                 MessageBox.Show(this, ex.Message, "Cần đối soát",
                     MessageBoxButtons.OK, MessageBoxIcon.Warning);
                 return;
@@ -1198,7 +1243,7 @@ namespace QuanLyQuanCaPhe.GUI.Forms
 
         private void ChonTheVaBan()
         {
-            if (_donHang.Count > 0 || _donBan.HasValue)
+            if (_donBan.HasValue)
                 throw new InvalidOperationException("Hãy hoàn tất đơn đang mở trước khi đổi thẻ.");
 
             var dsThe = _banHang.TheSo();
@@ -1338,6 +1383,9 @@ namespace QuanLyQuanCaPhe.GUI.Forms
                 CapNhatTrangThaiPhucVu();
                 return;
             }
+
+            if (!DangOQuay() && _donHang.Count > 0)
+                throw new InvalidOperationException("Hãy hoàn tất đơn đang mở trước khi đổi thẻ.");
 
             DataTable don = _banHang.DonDangMo(maThe, Session.MaNV);
             if (don.Rows.Count == 0)
