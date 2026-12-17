@@ -345,6 +345,17 @@ namespace QuanLyQuanCaPhe.GUI.Forms
                 else
                 {
                     _bus.CapNhat(dto, txtPassword.Text, Session.MaNV, Session.IsQuanLy);
+                    // Nếu đang sửa chính tài khoản đang đăng nhập
+                    if (maNV == Session.MaNV)
+                    {
+                        Session.TenNV = dto.TenNV.Trim();
+                        Session.TenDangNhap = dto.TenDangNhap.Trim();
+
+                        if (Parent?.FindForm() is frmMain main)
+                        {
+                            main.RefreshSessionInfo();
+                        }
+                    }
                 }
 
                 dialog.DialogResult = DialogResult.OK;
