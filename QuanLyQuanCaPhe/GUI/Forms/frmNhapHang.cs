@@ -210,7 +210,7 @@ namespace QuanLyQuanCaPhe.GUI.Forms
             string text = xacNhan
                 ? $"Xác nhận phiếu nhập #{maPhieu} và cộng tồn kho + cập nhật giá nhập?"
                 : $"Hủy phiếu nhập #{maPhieu} đã chọn?";
-            if (MessageBox.Show(this, text, Text, MessageBoxButtons.YesNo, MessageBoxIcon.Question) != DialogResult.Yes)
+            if (MessageBox.Show(ChuSoHuu(), text, Text, MessageBoxButtons.YesNo, MessageBoxIcon.Question) != DialogResult.Yes)
             {
                 return;
             }
@@ -546,7 +546,7 @@ namespace QuanLyQuanCaPhe.GUI.Forms
             hop.Shown += (_, _) => DinhDangBangChiTiet();
             HienThi();
 
-            if (hop.ShowDialog(this) == DialogResult.OK) Tai();
+            if (hop.ShowDialog(ChuSoHuu()) == DialogResult.OK) Tai();
         }
 
         private static Label TaoNhanTruong(string text)
@@ -576,6 +576,8 @@ namespace QuanLyQuanCaPhe.GUI.Forms
             thanh.Controls.Add(nut);
         }
 
+        private IWin32Window ChuSoHuu() => TopLevel ? this : (Parent?.FindForm() ?? (IWin32Window)this);
+
         private void Lam(Action action)
         {
             try
@@ -584,11 +586,11 @@ namespace QuanLyQuanCaPhe.GUI.Forms
             }
             catch (InvalidOperationException ex)
             {
-                MessageBox.Show(this, ex.Message, Text, MessageBoxButtons.OK, MessageBoxIcon.Warning);
+                MessageBox.Show(ChuSoHuu(), ex.Message, Text, MessageBoxButtons.OK, MessageBoxIcon.Warning);
             }
             catch (SqlException)
             {
-                MessageBox.Show(this,
+                MessageBox.Show(ChuSoHuu(),
                     "SQL Server chưa xử lý được phiếu nhập. Tải lại để đối chiếu trạng thái.",
                     Text, MessageBoxButtons.OK, MessageBoxIcon.Error);
             }

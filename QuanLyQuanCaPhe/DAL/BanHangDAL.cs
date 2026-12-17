@@ -105,7 +105,10 @@ namespace QuanLyQuanCaPhe.DAL
                     WHERE MaKH = @Id AND TrangThai = N'Đang hoạt động';",
                     connection, transaction);
                 diem.Parameters.Add("@Id", SqlDbType.Int).Value = hoaDon.MaKH.Value;
-                diem.Parameters.Add("@Diem", SqlDbType.Int).Value = checked((int)decimal.Truncate(hoaDon.TongTien / 10000m));
+                decimal sauGiam = Math.Max(0m, hoaDon.TongTien - hoaDon.GiamGia);
+                decimal diemTinh = decimal.Truncate(sauGiam / 10000m);
+                int diemCong = diemTinh >= int.MaxValue ? int.MaxValue : (int)diemTinh;
+                diem.Parameters.Add("@Diem", SqlDbType.Int).Value = diemCong;
                 if (diem.ExecuteNonQuery() != 1)
                     throw new InvalidOperationException("Khách hàng đã ngừng hoạt động. Hãy chọn lại khách.");
             }

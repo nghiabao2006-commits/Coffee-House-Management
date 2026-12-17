@@ -381,7 +381,7 @@ namespace QuanLyQuanCaPhe.GUI.Forms
             form.CancelButton = huy;
             form.Controls.Add(layout);
 
-            if (form.ShowDialog(this) != DialogResult.OK) return;
+            if (form.ShowDialog(ChuSoHuu()) != DialogResult.OK) return;
             if (_chon && MaKhachDaChon.HasValue) DialogResult = DialogResult.OK;
             else Tai();
         }
@@ -389,7 +389,7 @@ namespace QuanLyQuanCaPhe.GUI.Forms
         private void Xoa()
         {
             if (!Session.IsQuanLy || DangChon() is not DataRowView dong) return;
-            if (MessageBox.Show(this, $"Xóa hồ sơ khách hàng '{dong["TenKH"]}'?", "Khách hàng",
+            if (MessageBox.Show(ChuSoHuu(), $"Xóa hồ sơ khách hàng '{dong["TenKH"]}'?", "Khách hàng",
                 MessageBoxButtons.YesNo, MessageBoxIcon.Question) != DialogResult.Yes) return;
             _bus.Xoa((int)dong["MaKH"], Session.IsQuanLy);
             Tai();
@@ -472,7 +472,7 @@ namespace QuanLyQuanCaPhe.GUI.Forms
             boCuc.Controls.Add(dongNut, 0, 2);
             form.CancelButton = dongNut;
             form.Controls.Add(boCuc);
-            form.ShowDialog(this);
+            form.ShowDialog(ChuSoHuu());
         }
 
         private static TextBox O(TableLayoutPanel layout, string nhan, object value, int max, string goiY)
@@ -516,6 +516,8 @@ namespace QuanLyQuanCaPhe.GUI.Forms
             return nut;
         }
 
+        private IWin32Window ChuSoHuu() => TopLevel ? this : (Parent?.FindForm() ?? (IWin32Window)this);
+
         private void ThucHien(Action action)
         {
             try
@@ -524,11 +526,11 @@ namespace QuanLyQuanCaPhe.GUI.Forms
             }
             catch (InvalidOperationException ex)
             {
-                MessageBox.Show(this, ex.Message, Text, MessageBoxButtons.OK, MessageBoxIcon.Warning);
+                MessageBox.Show(ChuSoHuu(), ex.Message, Text, MessageBoxButtons.OK, MessageBoxIcon.Warning);
             }
             catch (SqlException)
             {
-                MessageBox.Show(this, "SQL Server chưa xử lý được yêu cầu.", Text,
+                MessageBox.Show(ChuSoHuu(), "SQL Server chưa xử lý được yêu cầu.", Text,
                     MessageBoxButtons.OK, MessageBoxIcon.Error);
             }
         }
