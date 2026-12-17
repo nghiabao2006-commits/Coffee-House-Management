@@ -153,7 +153,11 @@ namespace QuanLyQuanCaPhe.GUI.Forms
             int maHd = _maHdCanMoLai.Value;
             _maHdCanMoLai = null;
             _maNvCanMoLai = 0;
-            ThaoTacDon(() => NapDonDangMo(_banHang.ChiTietDonDangMo(maHd, Session.MaNV, Session.IsQuanLy)));
+            bool moThanhCong = ThaoTacDon(() => NapDonDangMo(_banHang.ChiTietDonDangMo(maHd, Session.MaNV, Session.IsQuanLy)));
+            if (!moThanhCong && !_donBan.HasValue && _donHang.Count == 0)
+            {
+                KhoiPhucGioNhapMangDi();
+            }
         }
 
         private void KhoiPhucGioNhapMangDi()
