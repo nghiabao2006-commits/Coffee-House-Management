@@ -45,18 +45,19 @@ namespace QuanLyQuanCaPhe.DAL
             ORDER BY h.NgayLap DESC, h.MaHD DESC;",
             new SqlParameter("@Nv", SqlDbType.Int) { Value = maNV });
 
-        public DataTable ChiTietDonDangMo(int maHD, int maNV) => DatabaseHelper.Query(@"
+        public DataTable ChiTietDonDangMo(int maHD, int maNV, bool laQuanLy = false) => DatabaseHelper.Query(@"
             SELECT h.MaHD,h.MaThe,h.MaBan,h.MaKH,kh.TenKH,h.GiamGia,c.MaMon,m.TenMon,c.DonGia,c.SoLuong,m.SoLuongTon
             FROM dbo.HoaDon h LEFT JOIN dbo.KhachHang kh ON kh.MaKH=h.MaKH
             LEFT JOIN dbo.ChiTietHoaDon c ON h.MaHD=c.MaHD
             LEFT JOIN dbo.Mon m ON m.MaMon=c.MaMon
-            WHERE h.MaHD=@Id AND h.MaNV=@Nv AND h.TrangThai=N'Chưa thanh toán'
+            WHERE h.MaHD=@Id AND (@LaQuanLy=1 OR h.MaNV=@Nv) AND h.TrangThai=N'Chưa thanh toán'
             ORDER BY c.MaCT;",
             new SqlParameter("@Id", SqlDbType.Int) { Value = maHD },
-            new SqlParameter("@Nv", SqlDbType.Int) { Value = maNV });
+            new SqlParameter("@Nv", SqlDbType.Int) { Value = maNV },
+            new SqlParameter("@LaQuanLy", SqlDbType.Bit) { Value = laQuanLy });
 
         public int LuuDonBan(int maNV, int? maThe, int? maBan, int? maHD, int? maKhach, decimal giamGia,
-            IReadOnlyList<ChiTietHoaDonDTO> mon)
+            IReadOnlyList<ChiTietHoaDonDTO> mon, bool laQuanLy = false)
         {
             using var cn = new SqlConnection(DatabaseHelper.ConnectionString);
             cn.Open();
@@ -92,9 +93,10 @@ namespace QuanLyQuanCaPhe.DAL
             decimal tong=0;
             foreach (var dong in mon) tong += dong.DonGia*dong.SoLuong;
             using var capNhat = new SqlCommand(@"UPDATE dbo.HoaDon SET MaKH=@Kh,TongTien=@Tong,GiamGia=@Giam
-                WHERE MaHD=@Id AND MaNV=@Nv AND TrangThai=N'Chưa thanh toán'
+                WHERE MaHD=@Id AND (@LaQuanLy=1 OR MaNV=@Nv) AND TrangThai=N'Chưa thanh toán'
                   AND ((@The IS NULL AND MaThe IS NULL) OR MaThe=@The);",cn,tx);
             Int(capNhat,"@Kh",maKhach); Int(capNhat,"@Id",maHD); Int(capNhat,"@The",maThe); Int(capNhat,"@Nv",maNV);
+            capNhat.Parameters.Add("@LaQuanLy", SqlDbType.Bit).Value = laQuanLy;
             ThemThamSoTien(capNhat,"@Tong").Value=tong;
             ThemThamSoTien(capNhat,"@Giam").Value=Math.Min(tong,giamGia);
             if (capNhat.ExecuteNonQuery()!=1) throw new InvalidOperationException("Đơn bàn không còn mở.");
@@ -103,14 +105,15 @@ namespace QuanLyQuanCaPhe.DAL
             return maHD.Value;
         }
 
-        public void BoDonBanRong(int maHoaDon,int maNV)
+        public void BoDonBanRong(int maHoaDon, int maNV, bool laQuanLy = false)
         {
             using var cn = new SqlConnection(DatabaseHelper.ConnectionString);
             cn.Open();
             using var tx = cn.BeginTransaction();
             using var dong = new SqlCommand(@"UPDATE dbo.HoaDon SET TrangThai=N'Đã hủy',TongTien=0,GiamGia=0
-                WHERE MaHD=@Id AND MaNV=@Nv AND TrangThai=N'Chưa thanh toán';",cn,tx);
+                WHERE MaHD=@Id AND (@LaQuanLy=1 OR MaNV=@Nv) AND TrangThai=N'Chưa thanh toán';",cn,tx);
             Int(dong,"@Id",maHoaDon); Int(dong,"@Nv",maNV);
+            dong.Parameters.Add("@LaQuanLy", SqlDbType.Bit).Value = laQuanLy;
             if(dong.ExecuteNonQuery()!=1) throw new InvalidOperationException("Đơn bàn không còn mở.");
             using var xoa = new SqlCommand("DELETE dbo.ChiTietHoaDon WHERE MaHD=@Id;",cn,tx);
             Int(xoa,"@Id",maHoaDon); xoa.ExecuteNonQuery();

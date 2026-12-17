@@ -19,7 +19,7 @@ namespace QuanLyQuanCaPhe.DAL
             return DatabaseHelper.Query(sql);
         }
 
-        public int LuuHoaDonTienMat(HoaDonDTO hoaDon)
+        public int LuuHoaDonTienMat(HoaDonDTO hoaDon, bool laQuanLy = false)
         {
             ArgumentNullException.ThrowIfNull(hoaDon);
             using var connection = new SqlConnection(DatabaseHelper.ConnectionString);
@@ -36,11 +36,12 @@ namespace QuanLyQuanCaPhe.DAL
                 NgayThanhToan=GETDATE(),TongTien=@TongTien,GiamGia=@GiamGia,PhuongThucThanhToan=@PhuongThuc,
                 TrangThai=@TrangThai
                 OUTPUT INSERTED.MaHD
-                WHERE MaHD=@Id AND MaNV=@MaNV AND TrangThai=N'Chưa thanh toán';";
+                WHERE MaHD=@Id AND (@LaQuanLy=1 OR MaNV=@MaNV) AND TrangThai=N'Chưa thanh toán';";
             int? donBan = hoaDon.MaHD > 0 ? hoaDon.MaHD : null;
             using var themHoaDon = new SqlCommand(donBan.HasValue ? chotDonBan : themMoi,
                 connection, transaction);
             themHoaDon.Parameters.Add("@MaNV", SqlDbType.Int).Value = hoaDon.MaNV;
+            themHoaDon.Parameters.Add("@LaQuanLy", SqlDbType.Bit).Value = laQuanLy;
             themHoaDon.Parameters.Add("@MaKH", SqlDbType.Int).Value = (object)hoaDon.MaKH ?? DBNull.Value;
             ThemThamSoTien(themHoaDon, "@TongTien").Value = hoaDon.TongTien;
             ThemThamSoTien(themHoaDon, "@GiamGia").Value = hoaDon.GiamGia;

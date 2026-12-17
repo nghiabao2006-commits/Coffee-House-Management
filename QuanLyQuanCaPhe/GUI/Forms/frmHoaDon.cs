@@ -180,6 +180,9 @@ namespace QuanLyQuanCaPhe.GUI.Forms
             var xemChiTiet = TaoNut("Chi tiết", KieuNutPhu);
             xemChiTiet.Click += (_, _) => XemChiTiet();
 
+            var moLaiBanHang = TaoNut("Mở lại bán hàng", KieuNutChinhXanh);
+            moLaiBanHang.Click += (_, _) => MoLaiBanHang();
+
             var inDon = TaoNut("Xem bản in", KieuNutVang);
             inDon.Click += (_, _) => InDon();
 
@@ -193,6 +196,7 @@ namespace QuanLyQuanCaPhe.GUI.Forms
             thanhCongCu.Controls.Add(tatCa);
             thanhCongCu.Controls.Add(vachNgan);
             thanhCongCu.Controls.Add(xemChiTiet);
+            thanhCongCu.Controls.Add(moLaiBanHang);
             thanhCongCu.Controls.Add(inDon);
 
             if (Session.IsQuanLy)
@@ -494,6 +498,45 @@ namespace QuanLyQuanCaPhe.GUI.Forms
             {
                 _trangThai.Text = "Không tải được nội dung in từ SQL Server.";
             }
+        }
+
+        private void MoLaiBanHang()
+        {
+            if (_bang.CurrentRow?.DataBoundItem is not DataRowView dong)
+            {
+                _trangThai.Text = "Chọn một hóa đơn chưa thanh toán để mở lại bán hàng.";
+                return;
+            }
+            if (Convert.ToString(dong["TrangThai"]) != "Chưa thanh toán")
+            {
+                _trangThai.Text = "Chỉ mở lại được hóa đơn đang ở trạng thái 'Chưa thanh toán'.";
+                return;
+            }
+
+            Button nutBanHang = TimNutDieuHuong(Parent?.FindForm(), "Bán hàng");
+            if (nutBanHang == null)
+            {
+                _trangThai.Text = "Không tìm thấy tab Bán hàng trên màn hình chính.";
+                return;
+            }
+
+            frmBanHang.DatDonCanMoLai((int)dong["MaHD"], Session.MaNV);
+            nutBanHang.PerformClick();
+        }
+
+        private static Button TimNutDieuHuong(Control root, string key)
+        {
+            if (root == null) return null;
+            foreach (Control c in root.Controls)
+            {
+                if (c is Button b && Equals(b.Tag, key))
+                {
+                    return b;
+                }
+                Button found = TimNutDieuHuong(c, key);
+                if (found != null) return found;
+            }
+            return null;
         }
 
         private void HuyDon()

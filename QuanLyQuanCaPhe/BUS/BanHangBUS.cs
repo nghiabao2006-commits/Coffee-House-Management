@@ -43,7 +43,7 @@ namespace QuanLyQuanCaPhe.BUS
                 tongTien,
                 giamGia,
                 monTheoThuTu);
-            return _dal.LuuHoaDonTienMat(hoaDon);
+            return _dal.LuuHoaDonTienMat(hoaDon, laQuanLy);
         }
 
         public DataTable TheSo() => _dal.TheSo();
@@ -54,10 +54,10 @@ namespace QuanLyQuanCaPhe.BUS
             if (maNV <= 0) throw new InvalidOperationException("Cần đăng nhập để xem đơn chờ.");
             return _dal.DonTamDangMo(maNV);
         }
-        public DataTable ChiTietDonDangMo(int maHD, int maNV)
+        public DataTable ChiTietDonDangMo(int maHD, int maNV, bool laQuanLy = false)
         {
             if (maHD <= 0 || maNV <= 0) throw new InvalidOperationException("Đơn chờ không hợp lệ.");
-            return _dal.ChiTietDonDangMo(maHD, maNV);
+            return _dal.ChiTietDonDangMo(maHD, maNV, laQuanLy);
         }
         public int LuuDonBan(int maNV,int? maThe,int? maBan,int? maHD,int? maKhach,decimal giamGia,
             IReadOnlyList<(int MaMon,int SoLuong,decimal DonGia)> mon, bool laQuanLy = false)
@@ -72,7 +72,7 @@ namespace QuanLyQuanCaPhe.BUS
             var (chiTiet, tongTien) = KiemTraVaChuanHoaMon(mon);
             if (giamGia < 0 || giamGia > tongTien || decimal.Truncate(giamGia) != giamGia)
                 throw new InvalidOperationException("Mức giảm giá không hợp lệ.");
-            return _dal.LuuDonBan(maNV,maThe,maBan,maHD,maKhach,giamGia,chiTiet);
+            return _dal.LuuDonBan(maNV,maThe,maBan,maHD,maKhach,giamGia,chiTiet,laQuanLy);
         }
 
         private static (ChiTietHoaDonDTO[] ChiTiet, decimal TongTien) KiemTraVaChuanHoaMon(
@@ -100,7 +100,7 @@ namespace QuanLyQuanCaPhe.BUS
             return (chiTiet, tongTien);
         }
 
-        public void BoDonBanRong(int maHoaDon,int maNV) => _dal.BoDonBanRong(maHoaDon,maNV);
+        public void BoDonBanRong(int maHoaDon,int maNV,bool laQuanLy = false) => _dal.BoDonBanRong(maHoaDon,maNV,laQuanLy);
 
         public List<(int MaMon, string TenMon, decimal Gia, int SoLuongTon)> LayMonDangBan()
         {

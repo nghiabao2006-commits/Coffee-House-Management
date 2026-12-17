@@ -96,6 +96,14 @@ namespace QuanLyQuanCaPhe.GUI.Forms
         private static int? _maKhachNhap;
         private static string _tenKhachNhap;
         private static decimal _giamGiaNhap;
+        private static int? _maHdCanMoLai;
+        private static int _maNvCanMoLai;
+
+        internal static void DatDonCanMoLai(int maHD, int maNV)
+        {
+            _maHdCanMoLai = maHD;
+            _maNvCanMoLai = maNV;
+        }
 
         public frmBanHang()
         {
@@ -121,11 +129,31 @@ namespace QuanLyQuanCaPhe.GUI.Forms
             layout.Controls.Add(TaoKhuThucDon(), 0, 0);
             layout.Controls.Add(TaoKhuDonHang(), 1, 0);
             layout.Resize += (_, _) => CapNhatBoCucChinh(layout);
-            Shown += (_, _) => CapNhatBoCucChinh(layout);
+            Load += (_, _) =>
+            {
+                CapNhatBoCucChinh(layout);
+                MoDonDuocChuyenTuHoaDon();
+            };
             DpiChanged += (_, _) => CapNhatBoCucChinh(layout);
             Controls.Add(layout);
 
-            KhoiPhucGioNhapMangDi();
+            if (!(_maHdCanMoLai.HasValue && _maNvCanMoLai == Session.MaNV))
+            {
+                KhoiPhucGioNhapMangDi();
+            }
+        }
+
+        private void MoDonDuocChuyenTuHoaDon()
+        {
+            if (!_maHdCanMoLai.HasValue || _maNvCanMoLai != Session.MaNV)
+            {
+                return;
+            }
+
+            int maHd = _maHdCanMoLai.Value;
+            _maHdCanMoLai = null;
+            _maNvCanMoLai = 0;
+            ThaoTacDon(() => NapDonDangMo(_banHang.ChiTietDonDangMo(maHd, Session.MaNV, Session.IsQuanLy)));
         }
 
         private void KhoiPhucGioNhapMangDi()
@@ -1505,7 +1533,7 @@ namespace QuanLyQuanCaPhe.GUI.Forms
             DialogResult kq = hop.ShowDialog(ChuSoHuu());
             if (kq == DialogResult.Yes && maDonChoChon.HasValue)
             {
-                NapDonDangMo(_banHang.ChiTietDonDangMo(maDonChoChon.Value, Session.MaNV));
+                NapDonDangMo(_banHang.ChiTietDonDangMo(maDonChoChon.Value, Session.MaNV, Session.IsQuanLy));
                 return;
             }
             if (kq != DialogResult.OK) return;
@@ -1835,7 +1863,7 @@ namespace QuanLyQuanCaPhe.GUI.Forms
                 {
                     return;
                 }
-                if (!ThaoTacDon(() => _banHang.BoDonBanRong(_donBan.Value, Session.MaNV)))
+                if (!ThaoTacDon(() => _banHang.BoDonBanRong(_donBan.Value, Session.MaNV, Session.IsQuanLy)))
                 {
                     return;
                 }
