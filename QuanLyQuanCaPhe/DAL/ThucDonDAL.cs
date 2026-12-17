@@ -29,10 +29,9 @@ namespace QuanLyQuanCaPhe.DAL
         public int Insert(LoaiMonDTO dto)
         {
             const string sql = "INSERT INTO LoaiMon(TenLoai, MoTa) VALUES(@Ten, @MoTa)";
-            return DatabaseHelper.Execute(sql, new[]
-            {
-                new SqlParameter("@Ten", dto.TenLoai ?? string.Empty)
-            });
+            return DatabaseHelper.Execute(sql,
+                new SqlParameter("@Ten", dto.TenLoai),
+                new SqlParameter("@MoTa", (object?)dto.MoTa ?? DBNull.Value));
         }
 
         // ----------------------------------------------------------
@@ -41,11 +40,10 @@ namespace QuanLyQuanCaPhe.DAL
         public int Update(LoaiMonDTO dto)
         {
             const string sql = "UPDATE LoaiMon SET TenLoai = @Ten, MoTa = @MoTa WHERE MaLoai = @Ma";
-            return DatabaseHelper.Execute(sql, new[]
-            {
-                new SqlParameter("@Ten", dto.TenLoai ?? string.Empty),
-                new SqlParameter("@Ma",  dto.MaLoai)
-            });
+            return DatabaseHelper.Execute(sql,
+                new SqlParameter("@Ten", dto.TenLoai),
+                new SqlParameter("@MoTa", (object?)dto.MoTa ?? DBNull.Value),   // THÊM DÒNG NÀY
+                new SqlParameter("@Ma", dto.MaLoai));
         }
 
         // ----------------------------------------------------------
@@ -95,6 +93,7 @@ namespace QuanLyQuanCaPhe.DAL
     // ============================================================
     public class MonDAL
     {
+
         // SELECT dùng chung — JOIN để lấy TenLoai
         private const string BaseSelect = @"
             SELECT m.MaMon, m.TenMon, m.MaLoai, l.TenLoai,
