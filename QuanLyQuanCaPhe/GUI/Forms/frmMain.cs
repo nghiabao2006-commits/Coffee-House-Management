@@ -1,8 +1,10 @@
 using System;
+using System.Collections.Generic;
 using System.Drawing;
 using System.Globalization;
 using System.Windows.Forms;
 using QuanLyQuanCaPhe.GUI.Controls;
+using QuanLyQuanCaPhe.GUI.Navigation;
 
 namespace QuanLyQuanCaPhe.GUI.Forms
 {
@@ -15,6 +17,7 @@ namespace QuanLyQuanCaPhe.GUI.Forms
         private readonly Label _lblPageTitle;
         private readonly Label _lblDate;
         private readonly System.Windows.Forms.Timer _clock;
+        private readonly List<PageItem> _pages = PageCatalog.Create();
         private Control _currentPage;
 
         public bool DangXuat { get; private set; }
@@ -188,6 +191,16 @@ namespace QuanLyQuanCaPhe.GUI.Forms
 
             AddNavButton(nav, TrangChu);
 
+            foreach (PageItem page in _pages)
+            {
+                if (page.ChiQuanLy && !Session.IsQuanLy)
+                {
+                    continue;
+                }
+
+                AddNavButton(nav, page.Key);
+            }
+
             var userPanel = new Panel
             {
                 Dock = DockStyle.Fill,
@@ -301,11 +314,51 @@ namespace QuanLyQuanCaPhe.GUI.Forms
 
         private void ShowPage(string key)
         {
-            if (key != TrangChu)
+            if (key == TrangChu)
+            {
+                Control home = BuildTrangChu();
+                ReplacePage(home);
+                _lblPageTitle.Text = key;
+                return;
+            }
+
+            PageItem page = FindPage(key);
+            if (page == null || (page.ChiQuanLy && !Session.IsQuanLy))
             {
                 return;
             }
 
+            Form form;
+            try
+            {
+                form = page.Create();
+            }
+            catch (Exception ex)
+            {
+                MessageBox.Show("Không mở được trang " + key + ":\r\n" + ex.Message,
+                    "Lỗi", MessageBoxButtons.OK, MessageBoxIcon.Error);
+                return;
+            }
+
+            ReplacePage(form);
+            _lblPageTitle.Text = key;
+        }
+
+        private PageItem FindPage(string key)
+        {
+            foreach (PageItem page in _pages)
+            {
+                if (page.Key == key)
+                {
+                    return page;
+                }
+            }
+
+            return null;
+        }
+
+        private void ReplacePage(Control page)
+        {
             if (_currentPage != null)
             {
                 _content.Controls.Remove(_currentPage);
@@ -313,10 +366,21 @@ namespace QuanLyQuanCaPhe.GUI.Forms
                 _currentPage = null;
             }
 
-            _currentPage = BuildTrangChu();
-            _currentPage.Dock = DockStyle.Fill;
-            _content.Controls.Add(_currentPage);
-            _lblPageTitle.Text = key;
+            if (page is Form form)
+            {
+                form.TopLevel = false;
+                form.FormBorderStyle = FormBorderStyle.None;
+                form.Dock = DockStyle.Fill;
+                _content.Controls.Add(form);
+                form.Show();
+            }
+            else
+            {
+                page.Dock = DockStyle.Fill;
+                _content.Controls.Add(page);
+            }
+
+            _currentPage = page;
         }
 
         private Control BuildTrangChu()

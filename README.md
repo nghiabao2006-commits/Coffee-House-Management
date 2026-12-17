@@ -161,8 +161,10 @@ Thành viên 2 và Thành viên 3 có thể làm song song sau khi nhận Mốc 
 | **M4** | Ngày 5–8 | Thành viên 3 | `KhachHangDTO/BUS/DAL`, `frmKhachHang` | Thành viên 1 | Build sạch; CRUD & tìm kiếm khách hàng; chặn xóa khách hàng đã có hóa đơn; cột `DiemTichLuy` hiển thị đúng. |
 | **M5** | Ngày 7–10 | Thành viên 3 | `PhieuNhapDTO`, `ChiTietPhieuNhapDTO`, `NhapHangBUS/DAL`, `frmNhapHang` | Thành viên 1 | Tạo phiếu `Chờ xác nhận`; xác nhận phiếu phải tăng `Mon.SoLuongTon` và cập nhật `Mon.GiaNhap`; hủy phiếu không đổi tồn kho; tổng tiền đúng. |
 | **M6** | Ngày 9–12 | Thành viên 3 | `HoaDonDTO`, `ChiTietHoaDonDTO`, `BanHangBUS/DAL`, `HoaDonBUS/DAL`, `frmBanHang`, `frmHoaDon`, `GUI/Printing/InvoicePrinter.cs` | Thành viên 1 | Chọn thẻ, gán thẻ cho bàn, thêm món, tăng/giảm/xóa, thanh toán; trừ tồn kho đúng; không bán vượt tồn; cộng điểm khách hàng đúng; thẻ về `Ở quầy`, bàn về `Trống`; in hóa đơn có dòng thẻ, bàn, khách hàng. |
-| **M7** | Ngày 11–13 | Thành viên 1 | `ThongKeBUS/DAL`, `frmThongKe`; cập nhật `frmMain` (menu, phân quyền), `Program.cs` , `README.md` | Cả nhóm | Tất cả form mở được từ `frmMain`; tài khoản nhân viên chỉ thấy Bán hàng/Khách hàng/Hóa đơn; thống kê khớp dữ liệu. |
+| **M7** | Ngày 11–13 | Thành viên 1 | `ThongKeBUS/DAL`, `frmThongKe`; rà soát `GUI/Navigation/PageCatalog.cs` (menu, phân quyền), `Program.cs` , `README.md` | Cả nhóm | Tất cả form mở được từ `frmMain`; tài khoản nhân viên chỉ thấy Bán hàng/Khách hàng/Hóa đơn; thống kê khớp dữ liệu. |
 | **M8** | Ngày 13–14 | Cả nhóm | Kiểm thử cuối, sửa lỗi, merge `develop` → `main` | Cả nhóm | Checklist mục 12 hoàn tất; không còn lỗi build; `main` chạy được trên máy sạch. |
+
+> **Quy ước tích hợp form:** mỗi mốc chỉ thêm đúng một dòng `new PageItem(...)` vào `GUI/Navigation/PageCatalog.cs`; **không sửa `frmMain.cs`**. Chi tiết ở mục 10.
 
 Quy tắc chung: **mốc trước chưa kiểm tra đạt thì không bắt đầu công việc phụ thuộc vào mốc đó**. Nếu phát hiện lỗi ở mốc trước, người phát hiện báo lại người gửi kèm thông báo lỗi; người gửi sửa và push lại, không tự sửa file của người khác.
 
@@ -173,6 +175,7 @@ Quy tắc chung: **mốc trước chưa kiểm tra đạt thì không bắt đ�
 | `Database/ScriptDB.sql`, `DatabaseHelper`, `DatabaseInitializer`, `.csproj`, `.sln`, `App.config` | Thành viên 1 | Thành viên 2, Thành viên 3 (review schema) | Cả nhóm |
 | `Program.cs`, `GUI/Theme.cs`, `GUI/Utils.cs`, `GUI/Session.cs`, `GUI/Controls/*` | Thành viên 1 | Thành viên 2, Thành viên 3 | Cả nhóm |
 | `frmMain`, `frmDangNhap`, `frmKetNoiCSDL`, `frmNhanVien`, `frmThongKe` + `TaiKhoan/NhanVien/ThongKe/CaiDat BUS-DAL-DTO` | Thành viên 1 | Thành viên 3 (kiểm thử nghiệp vụ) | Cả nhóm |
+| `GUI/Navigation/PageItem.cs`, `GUI/Navigation/PageCatalog.cs` | Thành viên 1 (khung); mỗi thành viên thêm dòng đăng ký form của mình | Thành viên 1 | Cả nhóm |
 | `frmThucDon`, `frmQuanLyThe`, `frmNhaCungCap` + `ThucDon/Ban/KhuVuc/The/NhaCungCap BUS-DAL`, `TheDTO`, `NhaCungCapDTO` | Thành viên 2 | Thành viên 1 | Thành viên 3 (nhập/bán hàng) |
 | `frmKhachHang`, `frmNhapHang`, `frmBanHang`, `frmHoaDon`, `InvoicePrinter` + `KhachHang/NhapHang/BanHang/HoaDon BUS-DAL`, các DTO giao dịch | Thành viên 3 | Thành viên 1 | Thành viên 1 (thống kê), Thành viên 2 (chỉ đọc) |
 | `README.md` | Thành viên 1 | Cả nhóm | Cả nhóm |
@@ -505,7 +508,61 @@ Nếu phát sinh conflict, đọc và giải quyết từng file, kiểm tra bui
 7. Merge khi code đã build được và không làm hỏng chức năng hiện có.
 8. Cả nhóm lấy bản `develop` mới và kiểm thử tích hợp.
 
-`frmMain` là form điều hướng chính. Các form chức năng được nhúng vào panel nội dung bằng `TopLevel = false`, `FormBorderStyle = None`, `Dock = Fill` và `Show()` để giao diện toàn ứng dụng đồng nhất. Khi thêm form mới, cần bổ sung một mục trong `AddNavButton`, một `case` trong `ShowPage` và cập nhật danh sách ẩn với tài khoản nhân viên (nếu cần).
+`frmMain` là form điều hướng chính. Các form chức năng được nhúng vào panel nội dung bằng `TopLevel = false`, `FormBorderStyle = None`, `Dock = Fill` và `Show()` để giao diện toàn ứng dụng đồng nhất.
+
+`frmMain` chỉ đọc danh sách trang từ `GUI/Navigation/PageCatalog.cs`. Khi thêm form mới, **không sửa `frmMain.cs`**; chỉ thêm một dòng `new PageItem(...)` vào `PageCatalog.Create()`:
+
+```csharp
+new PageItem("Tên trang", () => new frmTenForm(), true),
+```
+
+- Tham số thứ ba `true`: chỉ tài khoản Quản lý thấy.
+- `false`: cả Quản lý và Nhân viên thấy.
+- Form phải có constructor không tham số, hoặc dùng lambda để truyền tham số.
+- Form nên nằm trong namespace `QuanLyQuanCaPhe.GUI.Forms`.
+
+Sau khi thêm, build và kiểm tra: đăng nhập `admin` thấy trang mới; đăng nhập `nhanvien` không thấy nếu đặt `true`; form mở trong panel nội dung, không mở cửa sổ rời.
+
+### 10.1. Phân quyền Quản lý / Nhân viên
+
+Phân quyền gồm hai lớp:
+
+1. **Lớp trang:** `PageCatalog` quyết định ai thấy trang nào qua `ChiQuanLy`.
+2. **Lớp thao tác:** form nào cho nhân viên mở thì chủ form phải ẩn/khóa các nút nhạy cảm và kiểm tra lại trong sự kiện click.
+
+Ma trận đề xuất:
+
+| Chức năng | Quản lý | Nhân viên | Cách thực hiện |
+| :--- | :---: | :---: | :--- |
+| Thực đơn: thêm/sửa/xóa món, sửa giá bán | Có | Không | `ChiQuanLy = true` cho `frmThucDon` |
+| Thẻ số/bàn/khu vực: CRUD | Có | Không | `ChiQuanLy = true` cho `frmQuanLyThe` |
+| Nhà cung cấp | Có | Không | `ChiQuanLy = true` cho `frmNhaCungCap` |
+| Nhập hàng | Có | Không | `ChiQuanLy = true` cho `frmNhapHang` |
+| Nhân viên | Có | Không | `ChiQuanLy = true` cho `frmNhanVien` |
+| Thống kê | Có | Không | `ChiQuanLy = true` cho `frmThongKe` |
+| Bán hàng | Có | Có | `ChiQuanLy = false`; form chỉ đọc giá, không có ô sửa giá |
+| Khách hàng | Có | Có (thêm/sửa/tìm; không xóa) | `ChiQuanLy = false`; ẩn nút xóa khi `!Session.IsQuanLy` |
+| Hóa đơn | Có | Có (xem/in; không hủy) | `ChiQuanLy = false`; ẩn nút hủy khi `!Session.IsQuanLy` |
+| Trang chủ | Có | Có | Luôn hiển thị |
+
+Quy ước:
+
+- **Giá bán chỉ được sửa ở `frmThucDon`.** `frmBanHang` đọc `Mon.Gia` và không có chức năng sửa giá; như vậy nhân viên bán hàng không thể đổi giá.
+- Thêm/sửa/xóa món, loại món, nhà cung cấp, nhân viên, thống kê: chỉ Quản lý.
+- Nhân viên được bán hàng, thêm/sửa/tìm khách hàng, xem/in hóa đơn; không được xóa khách hàng và không được hủy hóa đơn.
+- Nếu một form cho nhân viên mở nhưng có nút nhạy cảm, chủ form phải ẩn nút và kiểm tra lại trong handler:
+
+```csharp
+if (!Session.IsQuanLy)
+{
+    MessageBox.Show("Chỉ quản lý được phép thực hiện thao tác này.",
+        "Không có quyền", MessageBoxButtons.OK, MessageBoxIcon.Warning);
+    return;
+}
+```
+
+- Không nên để tầng `BUS` gọi trực tiếp `Session` (tầng GUI). Nếu cần chặn ở BUS, truyền cờ `isQuanLy` từ form xuống BUS.
+- Ẩn menu chỉ là phân quyền giao diện; với thao tác quan trọng vẫn nên kiểm tra lại trong handler.
 
 ## 11. Quy ước code
 
@@ -587,7 +644,9 @@ cd QuanLyQuanCaPhe\bin\Release\net10.0-windows
 QuanLyQuanCaPhe.exe --selftest
 ```
 
-Kết quả ghi vào `selftest.log` cạnh file chạy; dòng cuối là `KẾT QUẢ: OK` nếu mọi bước thành công. Selftest kiểm tra: kết nối, dữ liệu mẫu, đăng nhập, tạo phiếu nhập (tồn kho tăng đúng, giá nhập cập nhật), tạo hóa đơn có khách hàng theo **thẻ số** (thẻ được gán đúng bàn, tồn kho giảm đúng, điểm tích lũy cộng đúng) và thanh toán (**thẻ về `Ở quầy`, bàn về `Trống`**), sau đó dọn dữ liệu thử.
+Kết quả ghi vào `selftest.log` cạnh file chạy; dòng cuối là `KẾT QUẢ: OK` nếu mọi bước thành công. Hiện tại `Program.cs` chỉ kiểm tra kết nối/khởi tạo CSDL, số lượng một số dữ liệu nền và đăng nhập mẫu đúng/sai (M1). Lệnh này **chưa kiểm thử** khách hàng, nhập hàng, bán hàng, hóa đơn, tồn kho, thẻ/bàn hoặc in hóa đơn; cũng **không tạo hay dọn dữ liệu giao dịch thử**.
+
+**Lưu ý về dữ liệu:** Selftest gọi `DatabaseInitializer.EnsureCreated()`. Nếu CSDL chưa tồn tại, chương trình có thể tạo `QuanLyQuanCaPheT1`, áp dụng schema và thêm dữ liệu mẫu; trên CSDL đã khởi tạo, phần còn lại của selftest chỉ đọc dữ liệu và thử đăng nhập. Chỉ chạy trên CSDL phát triển/kiểm thử đã xác định; không dùng lệnh này như bằng chứng kiểm thử M4–M6.
 
 ### Tài khoản đăng nhập mẫu
 
