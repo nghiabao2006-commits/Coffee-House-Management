@@ -644,7 +644,9 @@ cd QuanLyQuanCaPhe\bin\Release\net10.0-windows
 QuanLyQuanCaPhe.exe --selftest
 ```
 
-Kết quả ghi vào `selftest.log` cạnh file chạy; dòng cuối là `KẾT QUẢ: OK` nếu mọi bước thành công. Selftest kiểm tra: kết nối, dữ liệu mẫu, đăng nhập, tạo phiếu nhập (tồn kho tăng đúng, giá nhập cập nhật), tạo hóa đơn có khách hàng theo **thẻ số** (thẻ được gán đúng bàn, tồn kho giảm đúng, điểm tích lũy cộng đúng) và thanh toán (**thẻ về `Ở quầy`, bàn về `Trống`**), sau đó dọn dữ liệu thử.
+Kết quả ghi vào `selftest.log` cạnh file chạy; dòng cuối là `KẾT QUẢ: OK` nếu mọi bước thành công. Hiện tại `Program.cs` chỉ kiểm tra kết nối/khởi tạo CSDL, số lượng một số dữ liệu nền và đăng nhập mẫu đúng/sai (M1). Lệnh này **chưa kiểm thử** khách hàng, nhập hàng, bán hàng, hóa đơn, tồn kho, thẻ/bàn hoặc in hóa đơn; cũng **không tạo hay dọn dữ liệu giao dịch thử**.
+
+**Lưu ý về dữ liệu:** Selftest gọi `DatabaseInitializer.EnsureCreated()`. Nếu CSDL chưa tồn tại, chương trình có thể tạo `QuanLyQuanCaPheT1`, áp dụng schema và thêm dữ liệu mẫu; trên CSDL đã khởi tạo, phần còn lại của selftest chỉ đọc dữ liệu và thử đăng nhập. Chỉ chạy trên CSDL phát triển/kiểm thử đã xác định; không dùng lệnh này như bằng chứng kiểm thử M4–M6.
 
 ### Tài khoản đăng nhập mẫu
 

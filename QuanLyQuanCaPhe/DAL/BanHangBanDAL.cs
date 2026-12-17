@@ -18,8 +18,9 @@ namespace QuanLyQuanCaPhe.DAL
             WHERE b.TrangThai=N'Trống' ORDER BY k.TenKhuVuc,b.TenBan;");
 
         public DataTable DonDangMo(int maThe, int maNV) => DatabaseHelper.Query(@"
-            SELECT h.MaHD,h.MaKH,h.GiamGia,c.MaMon,m.TenMon,c.DonGia,c.SoLuong,m.SoLuongTon
-            FROM dbo.HoaDon h LEFT JOIN dbo.ChiTietHoaDon c ON h.MaHD=c.MaHD
+            SELECT h.MaHD,h.MaKH,kh.TenKH,h.GiamGia,c.MaMon,m.TenMon,c.DonGia,c.SoLuong,m.SoLuongTon
+            FROM dbo.HoaDon h LEFT JOIN dbo.KhachHang kh ON kh.MaKH=h.MaKH
+            LEFT JOIN dbo.ChiTietHoaDon c ON h.MaHD=c.MaHD
             LEFT JOIN dbo.Mon m ON m.MaMon=c.MaMon
             WHERE h.MaThe=@The AND h.MaNV=@Nv AND h.TrangThai=N'Chưa thanh toán'
             ORDER BY c.MaCT;",
