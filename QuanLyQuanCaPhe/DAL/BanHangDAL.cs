@@ -36,8 +36,7 @@ namespace QuanLyQuanCaPhe.DAL
                 NgayThanhToan=GETDATE(),TongTien=@TongTien,GiamGia=@GiamGia,PhuongThucThanhToan=@PhuongThuc,
                 TrangThai=@TrangThai
                 OUTPUT INSERTED.MaHD
-                WHERE MaHD=@Id AND MaNV=@MaNV AND TrangThai=N'Chưa thanh toán'
-                  AND MaThe IS NOT NULL;";
+                WHERE MaHD=@Id AND MaNV=@MaNV AND TrangThai=N'Chưa thanh toán';";
             int? donBan = hoaDon.MaHD > 0 ? hoaDon.MaHD : null;
             using var themHoaDon = new SqlCommand(donBan.HasValue ? chotDonBan : themMoi,
                 connection, transaction);

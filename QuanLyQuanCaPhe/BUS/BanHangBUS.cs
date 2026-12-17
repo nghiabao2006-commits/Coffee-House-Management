@@ -49,12 +49,22 @@ namespace QuanLyQuanCaPhe.BUS
         public DataTable TheSo() => _dal.TheSo();
         public DataTable BanTrong() => _dal.BanTrong();
         public DataTable DonDangMo(int maThe, int maNV) => _dal.DonDangMo(maThe, maNV);
-        public int LuuDonBan(int maNV,int maThe,int? maBan,int? maHD,int? maKhach,decimal giamGia,
+        public DataTable DonTamDangMo(int maNV)
+        {
+            if (maNV <= 0) throw new InvalidOperationException("Cần đăng nhập để xem đơn chờ.");
+            return _dal.DonTamDangMo(maNV);
+        }
+        public DataTable ChiTietDonDangMo(int maHD, int maNV)
+        {
+            if (maHD <= 0 || maNV <= 0) throw new InvalidOperationException("Đơn chờ không hợp lệ.");
+            return _dal.ChiTietDonDangMo(maHD, maNV);
+        }
+        public int LuuDonBan(int maNV,int? maThe,int? maBan,int? maHD,int? maKhach,decimal giamGia,
             IReadOnlyList<(int MaMon,int SoLuong,decimal DonGia)> mon, bool laQuanLy = false)
         {
-            if (maNV <= 0 || maThe <= 0 || maHD is <= 0 || maBan is <= 0 ||
+            if (maNV <= 0 || maThe is <= 0 || maHD is <= 0 || maBan is <= 0 ||
                 mon == null || mon.Count == 0)
-                throw new InvalidOperationException("Cần nhân viên, thẻ và ít nhất một món.");
+                throw new InvalidOperationException("Cần nhân viên và ít nhất một món để lưu đơn.");
             if (giamGia > 0 && !laQuanLy)
                 throw new InvalidOperationException("Chỉ quản lý mới được áp dụng giảm giá.");
             if (maKhach is <= 0)

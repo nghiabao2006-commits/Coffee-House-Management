@@ -28,7 +28,34 @@ namespace QuanLyQuanCaPhe.DAL
             new SqlParameter("@The",SqlDbType.Int) { Value = maThe },
             new SqlParameter("@Nv",SqlDbType.Int) { Value = maNV });
 
-        public int LuuDonBan(int maNV, int maThe, int? maBan, int? maHD, int? maKhach, decimal giamGia,
+        public DataTable DonTamDangMo(int maNV) => DatabaseHelper.Query(@"
+            SELECT h.MaHD,
+                   h.NgayLap,
+                   h.ThanhTien,
+                   ISNULL(kh.TenKH, N'Khách lẻ') AS TenKH,
+                   CASE
+                       WHEN h.MaThe IS NULL THEN N'Mang đi · Đơn chờ'
+                       ELSE CONCAT(N'Thẻ #', t.SoThe, N' · ', COALESCE(b.TenBan, N'Không bàn'))
+                   END AS NguonDon
+            FROM dbo.HoaDon h
+            LEFT JOIN dbo.KhachHang kh ON kh.MaKH = h.MaKH
+            LEFT JOIN dbo.The t ON t.MaThe = h.MaThe
+            LEFT JOIN dbo.Ban b ON b.MaBan = h.MaBan
+            WHERE h.MaNV = @Nv AND h.TrangThai = N'Chưa thanh toán'
+            ORDER BY h.NgayLap DESC, h.MaHD DESC;",
+            new SqlParameter("@Nv", SqlDbType.Int) { Value = maNV });
+
+        public DataTable ChiTietDonDangMo(int maHD, int maNV) => DatabaseHelper.Query(@"
+            SELECT h.MaHD,h.MaThe,h.MaBan,h.MaKH,kh.TenKH,h.GiamGia,c.MaMon,m.TenMon,c.DonGia,c.SoLuong,m.SoLuongTon
+            FROM dbo.HoaDon h LEFT JOIN dbo.KhachHang kh ON kh.MaKH=h.MaKH
+            LEFT JOIN dbo.ChiTietHoaDon c ON h.MaHD=c.MaHD
+            LEFT JOIN dbo.Mon m ON m.MaMon=c.MaMon
+            WHERE h.MaHD=@Id AND h.MaNV=@Nv AND h.TrangThai=N'Chưa thanh toán'
+            ORDER BY c.MaCT;",
+            new SqlParameter("@Id", SqlDbType.Int) { Value = maHD },
+            new SqlParameter("@Nv", SqlDbType.Int) { Value = maNV });
+
+        public int LuuDonBan(int maNV, int? maThe, int? maBan, int? maHD, int? maKhach, decimal giamGia,
             IReadOnlyList<ChiTietHoaDonDTO> mon)
         {
             using var cn = new SqlConnection(DatabaseHelper.ConnectionString);
@@ -44,25 +71,29 @@ namespace QuanLyQuanCaPhe.DAL
             }
             if (!maHD.HasValue)
             {
-                if (!maBan.HasValue) throw new InvalidOperationException("Chọn bàn trống để cấp thẻ.");
-                using var the = new SqlCommand(@"UPDATE dbo.The SET MaBan=@Ban,TrangThai=N'Đang sử dụng'
-                    WHERE MaThe=@The AND MaBan IS NULL AND TrangThai=N'Ở quầy';",cn,tx);
-                Int(the,"@The",maThe); Int(the,"@Ban",maBan);
-                if (the.ExecuteNonQuery()!=1) throw new InvalidOperationException("Thẻ không còn ở quầy.");
-                using var ban = new SqlCommand(@"UPDATE dbo.Ban SET TrangThai=N'Đang sử dụng'
-                    WHERE MaBan=@Ban AND TrangThai=N'Trống';",cn,tx);
-                Int(ban,"@Ban",maBan);
-                if (ban.ExecuteNonQuery()!=1) throw new InvalidOperationException("Bàn đã được sử dụng.");
+                if (maThe.HasValue)
+                {
+                    if (!maBan.HasValue) throw new InvalidOperationException("Chọn bàn trống để cấp thẻ.");
+                    using var the = new SqlCommand(@"UPDATE dbo.The SET MaBan=@Ban,TrangThai=N'Đang sử dụng'
+                        WHERE MaThe=@The AND MaBan IS NULL AND TrangThai=N'Ở quầy';",cn,tx);
+                    Int(the,"@The",maThe); Int(the,"@Ban",maBan);
+                    if (the.ExecuteNonQuery()!=1) throw new InvalidOperationException("Thẻ không còn ở quầy.");
+                    using var ban = new SqlCommand(@"UPDATE dbo.Ban SET TrangThai=N'Đang sử dụng'
+                        WHERE MaBan=@Ban AND TrangThai=N'Trống';",cn,tx);
+                    Int(ban,"@Ban",maBan);
+                    if (ban.ExecuteNonQuery()!=1) throw new InvalidOperationException("Bàn đã được sử dụng.");
+                }
                 using var them = new SqlCommand(@"INSERT dbo.HoaDon(MaNV,MaBan,MaThe,MaKH)
                     OUTPUT INSERTED.MaHD VALUES(@Nv,@Ban,@The,@Kh);",cn,tx);
-                Int(them,"@Nv",maNV); Int(them,"@Ban",maBan); Int(them,"@The",maThe); Int(them,"@Kh",maKhach);
+                Int(them,"@Nv",maNV); Int(them,"@Ban",maThe.HasValue ? maBan : null); Int(them,"@The",maThe); Int(them,"@Kh",maKhach);
                 maHD=(int)them.ExecuteScalar();
             }
 
             decimal tong=0;
             foreach (var dong in mon) tong += dong.DonGia*dong.SoLuong;
             using var capNhat = new SqlCommand(@"UPDATE dbo.HoaDon SET MaKH=@Kh,TongTien=@Tong,GiamGia=@Giam
-                WHERE MaHD=@Id AND MaThe=@The AND MaNV=@Nv AND TrangThai=N'Chưa thanh toán';",cn,tx);
+                WHERE MaHD=@Id AND MaNV=@Nv AND TrangThai=N'Chưa thanh toán'
+                  AND ((@The IS NULL AND MaThe IS NULL) OR MaThe=@The);",cn,tx);
             Int(capNhat,"@Kh",maKhach); Int(capNhat,"@Id",maHD); Int(capNhat,"@The",maThe); Int(capNhat,"@Nv",maNV);
             ThemThamSoTien(capNhat,"@Tong").Value=tong;
             ThemThamSoTien(capNhat,"@Giam").Value=Math.Min(tong,giamGia);
@@ -78,7 +109,7 @@ namespace QuanLyQuanCaPhe.DAL
             cn.Open();
             using var tx = cn.BeginTransaction();
             using var dong = new SqlCommand(@"UPDATE dbo.HoaDon SET TrangThai=N'Đã hủy',TongTien=0,GiamGia=0
-                WHERE MaHD=@Id AND MaNV=@Nv AND MaThe IS NOT NULL AND TrangThai=N'Chưa thanh toán';",cn,tx);
+                WHERE MaHD=@Id AND MaNV=@Nv AND TrangThai=N'Chưa thanh toán';",cn,tx);
             Int(dong,"@Id",maHoaDon); Int(dong,"@Nv",maNV);
             if(dong.ExecuteNonQuery()!=1) throw new InvalidOperationException("Đơn bàn không còn mở.");
             using var xoa = new SqlCommand("DELETE dbo.ChiTietHoaDon WHERE MaHD=@Id;",cn,tx);
