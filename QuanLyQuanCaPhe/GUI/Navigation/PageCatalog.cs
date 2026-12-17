@@ -36,8 +36,8 @@ namespace QuanLyQuanCaPhe.GUI.Navigation
                 new PageItem("Hóa đơn", () => new frmHoaDon(), false),
 
                 // M7 - Thành viên 1
-                // new PageItem("Nhân viên", () => new frmNhanVien(), true),
-                // new PageItem("Thống kê", () => new frmThongKe(), true),
+                new PageItem("Nhân viên", () => new frmNhanVien(), true),
+                new PageItem("Thống kê", () => new frmThongKe(), true),
             };
 
             EnsureUniqueKeys(pages);
