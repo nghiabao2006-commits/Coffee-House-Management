@@ -2,6 +2,7 @@
 using System.Collections.Generic;
 using System.Data;
 using Microsoft.Data.SqlClient;
+using QuanLyQuanCaPhe.DTO;
 
 namespace QuanLyQuanCaPhe.DAL
 {
@@ -18,11 +19,9 @@ namespace QuanLyQuanCaPhe.DAL
             return DatabaseHelper.Query(sql);
         }
 
-        public int LuuHoaDonTienMat(
-            int maNhanVien,
-            decimal tongTien,
-            IReadOnlyList<(int MaMon, int SoLuong, decimal DonGia)> cacMon, int? maKhach = null, int? donBan = null, decimal giamGia = 0)
+        public int LuuHoaDonTienMat(HoaDonDTO hoaDon)
         {
+            ArgumentNullException.ThrowIfNull(hoaDon);
             using var connection = new SqlConnection(DatabaseHelper.ConnectionString);
             connection.Open();
             using var transaction = connection.BeginTransaction();
@@ -32,19 +31,22 @@ namespace QuanLyQuanCaPhe.DAL
                     (MaNV, MaKH, NgayThanhToan, TongTien, GiamGia, PhuongThucThanhToan, TrangThai)
                 OUTPUT INSERTED.MaHD
                 VALUES
-                    (@MaNV, @MaKH, GETDATE(), @TongTien, @GiamGia, N'Tiền mặt', N'Đã thanh toán');";
+                    (@MaNV, @MaKH, GETDATE(), @TongTien, @GiamGia, @PhuongThuc, @TrangThai);";
             const string chotDonBan = @"UPDATE dbo.HoaDon SET MaKH=@MaKH,
-                NgayThanhToan=GETDATE(),TongTien=@TongTien,GiamGia=@GiamGia,PhuongThucThanhToan=N'Tiền mặt',
-                TrangThai=N'Đã thanh toán'
+                NgayThanhToan=GETDATE(),TongTien=@TongTien,GiamGia=@GiamGia,PhuongThucThanhToan=@PhuongThuc,
+                TrangThai=@TrangThai
                 OUTPUT INSERTED.MaHD
                 WHERE MaHD=@Id AND MaNV=@MaNV AND TrangThai=N'Chưa thanh toán'
                   AND MaThe IS NOT NULL;";
+            int? donBan = hoaDon.MaHD > 0 ? hoaDon.MaHD : null;
             using var themHoaDon = new SqlCommand(donBan.HasValue ? chotDonBan : themMoi,
                 connection, transaction);
-            themHoaDon.Parameters.Add("@MaNV", SqlDbType.Int).Value = maNhanVien;
-            themHoaDon.Parameters.Add("@MaKH", SqlDbType.Int).Value = (object)maKhach ?? DBNull.Value;
-            ThemThamSoTien(themHoaDon, "@TongTien").Value = tongTien;
-            ThemThamSoTien(themHoaDon, "@GiamGia").Value = giamGia;
+            themHoaDon.Parameters.Add("@MaNV", SqlDbType.Int).Value = hoaDon.MaNV;
+            themHoaDon.Parameters.Add("@MaKH", SqlDbType.Int).Value = (object)hoaDon.MaKH ?? DBNull.Value;
+            ThemThamSoTien(themHoaDon, "@TongTien").Value = hoaDon.TongTien;
+            ThemThamSoTien(themHoaDon, "@GiamGia").Value = hoaDon.GiamGia;
+            themHoaDon.Parameters.Add("@PhuongThuc", SqlDbType.NVarChar, 30).Value = hoaDon.PhuongThucThanhToan;
+            themHoaDon.Parameters.Add("@TrangThai", SqlDbType.NVarChar, 30).Value = hoaDon.TrangThai;
             Int(themHoaDon, "@Id", donBan);
             if (themHoaDon.ExecuteScalar() is not int maHoaDon)
                 throw new InvalidOperationException("Đơn bàn đã thanh toán, đã hủy hoặc không thuộc phiên này.");
@@ -76,7 +78,7 @@ namespace QuanLyQuanCaPhe.DAL
             var soLuongChiTiet = themChiTiet.Parameters.Add("@SoLuong", SqlDbType.Int);
             var giaChiTiet = ThemThamSoTien(themChiTiet, "@DonGia");
 
-            foreach (var mon in cacMon)
+            foreach (var mon in hoaDon.CacMon)
             {
                 maMonTon.Value = mon.MaMon;
                 soLuongTon.Value = mon.SoLuong;
@@ -95,15 +97,15 @@ namespace QuanLyQuanCaPhe.DAL
                 themChiTiet.ExecuteNonQuery();
             }
 
-            if (maKhach.HasValue)
+            if (hoaDon.MaKH.HasValue)
             {
                 using var diem = new SqlCommand(@"
                     UPDATE dbo.KhachHang
                     SET DiemTichLuy = DiemTichLuy + @Diem
                     WHERE MaKH = @Id AND TrangThai = N'Đang hoạt động';",
                     connection, transaction);
-                diem.Parameters.Add("@Id", SqlDbType.Int).Value = maKhach.Value;
-                diem.Parameters.Add("@Diem", SqlDbType.Int).Value = checked((int)decimal.Truncate(tongTien / 10000m));
+                diem.Parameters.Add("@Id", SqlDbType.Int).Value = hoaDon.MaKH.Value;
+                diem.Parameters.Add("@Diem", SqlDbType.Int).Value = checked((int)decimal.Truncate(hoaDon.TongTien / 10000m));
                 if (diem.ExecuteNonQuery() != 1)
                     throw new InvalidOperationException("Khách hàng đã ngừng hoạt động. Hãy chọn lại khách.");
             }

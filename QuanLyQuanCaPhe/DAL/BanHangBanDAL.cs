@@ -2,6 +2,7 @@
 using System.Collections.Generic;
 using System.Data;
 using Microsoft.Data.SqlClient;
+using QuanLyQuanCaPhe.DTO;
 
 namespace QuanLyQuanCaPhe.DAL
 {
@@ -28,7 +29,7 @@ namespace QuanLyQuanCaPhe.DAL
             new SqlParameter("@Nv",SqlDbType.Int) { Value = maNV });
 
         public int LuuDonBan(int maNV, int maThe, int? maBan, int? maHD, int? maKhach, decimal giamGia,
-            IReadOnlyList<(int MaMon,int SoLuong,decimal DonGia)> mon)
+            IReadOnlyList<ChiTietHoaDonDTO> mon)
         {
             using var cn = new SqlConnection(DatabaseHelper.ConnectionString);
             cn.Open();
@@ -79,7 +80,7 @@ namespace QuanLyQuanCaPhe.DAL
         }
 
         private static void ThayChiTiet(SqlConnection cn, SqlTransaction tx, int ma,
-            IReadOnlyList<(int MaMon,int SoLuong,decimal DonGia)> mon)
+            IReadOnlyList<ChiTietHoaDonDTO> mon)
         {
             using var xoa = new SqlCommand("DELETE dbo.ChiTietHoaDon WHERE MaHD=@Id;",cn,tx);
             Int(xoa,"@Id",ma); xoa.ExecuteNonQuery();
