@@ -221,84 +221,94 @@ namespace QuanLyQuanCaPhe.GUI.Forms
             }
 
             var userPanel = new Panel
-            {
-                Dock = DockStyle.Fill,
-                BackColor = Theme.Sidebar,
-                Margin = Padding.Empty
-            };
-            userPanel.Paint += delegate(object sender, PaintEventArgs e)
-            {
-                using (var pen = new Pen(Color.FromArgb(75, 57, 47)))
-                {
-                    e.Graphics.DrawLine(pen, 16, 0, userPanel.Width - 16, 0);
-                }
-            };
+{
+    Dock = DockStyle.Fill,
+    BackColor = Theme.Sidebar,
+    Margin = Padding.Empty
+};
+userPanel.Paint += delegate(object sender, PaintEventArgs e)
+{
+    using (var pen = new Pen(Color.FromArgb(75, 57, 47)))
+    {
+        e.Graphics.DrawLine(pen, 16, 0, userPanel.Width - 16, 0);
+    }
+};
 
-            _avatar = new BufferedPanel
-            {
-                Location = new Point(18, 18),
-                Size = new Size(42, 42),
-                BackColor = Theme.Sidebar
-            };
-            avatar.Paint += delegate(object sender, PaintEventArgs e)
-            {
-                e.Graphics.SmoothingMode = System.Drawing.Drawing2D.SmoothingMode.AntiAlias;
-                using (var brush = new SolidBrush(Color.FromArgb(92, 66, 52)))
-                {
-                    e.Graphics.FillEllipse(brush, 0, 0, 41, 41);
-                }
-                using (var font = new Font("Segoe UI", 10f, FontStyle.Bold))
-                using (var textBrush = new SolidBrush(Color.White))
-                using (var format = new StringFormat { Alignment = StringAlignment.Center, LineAlignment = StringAlignment.Center })
-                {
-                    e.Graphics.DrawString(GetInitials(Session.TenNV), font, textBrush,
-                        new RectangleF(0, 0, 42, 42), format);
-                }
-            };
+_avatar = new BufferedPanel
+{
+    Location = new Point(18, 18),
+    Size = new Size(42, 42),
+    BackColor = Theme.Sidebar
+};
+_avatar.Paint += delegate(object sender, PaintEventArgs e)
+{
+    e.Graphics.SmoothingMode = System.Drawing.Drawing2D.SmoothingMode.AntiAlias;
 
-            _lblName = new Label
-            {
-                Text = Session.TenNV,
-                Font = Theme.Bold(9.5f),
-                ForeColor = Color.White,
-                AutoSize = false,
-                AutoEllipsis = true,
-                Location = new Point(70, 18),
-                Size = new Size(146, 20),
-                BackColor = Color.Transparent
-            };
+    using (var brush = new SolidBrush(Color.FromArgb(92, 66, 52)))
+    {
+        e.Graphics.FillEllipse(brush, 0, 0, 41, 41);
+    }
 
-            _lblRole = new Label
-            {
-                Text = Session.TenVaiTro,
-                Font = Theme.Font(8.5f),
-                ForeColor = Color.FromArgb(196, 174, 154),
-                AutoSize = false,
-                Location = new Point(70, 38),
-                Size = new Size(146, 18),
-                BackColor = Color.Transparent
-            };
+    using (var font = new Font("Segoe UI", 10f, FontStyle.Bold))
+    using (var textBrush = new SolidBrush(Color.White))
+    using (var format = new StringFormat
+    {
+        Alignment = StringAlignment.Center,
+        LineAlignment = StringAlignment.Center
+    })
+    {
+        e.Graphics.DrawString(
+            GetInitials(Session.TenNV),
+            font,
+            textBrush,
+            new RectangleF(0, 0, 42, 42),
+            format);
+    }
+};
 
-            var btnLogout = new Button
-            {
-                Text = "Đăng xuất",
-                Location = new Point(18, 74),
-                Size = new Size(196, 32),
-                FlatStyle = FlatStyle.Flat,
-                Font = Theme.Bold(9f),
-                BackColor = Theme.SidebarHover,
-                ForeColor = Theme.SidebarText,
-                Cursor = Cursors.Hand,
-                UseVisualStyleBackColor = false
-            };
-            btnLogout.FlatAppearance.BorderSize = 0;
-            btnLogout.FlatAppearance.MouseOverBackColor = Color.FromArgb(82, 58, 46);
-            btnLogout.Click += BtnLogout_Click;
+_lblUserName = new Label
+{
+    Text = Session.TenNV,
+    Font = Theme.Bold(9.5f),
+    ForeColor = Color.White,
+    AutoSize = false,
+    AutoEllipsis = true,
+    Location = new Point(70, 18),
+    Size = new Size(146, 20),
+    BackColor = Color.Transparent
+};
 
-            userPanel.Controls.Add(_avatar);
-            userPanel.Controls.Add(_lblName);
-            userPanel.Controls.Add(_lblRole);
-            userPanel.Controls.Add(btnLogout);
+_lblUserRole = new Label
+{
+    Text = Session.TenVaiTro,
+    Font = Theme.Font(8.5f),
+    ForeColor = Color.FromArgb(196, 174, 154),
+    AutoSize = false,
+    Location = new Point(70, 38),
+    Size = new Size(146, 18),
+    BackColor = Color.Transparent
+};
+
+var btnLogout = new Button
+{
+    Text = "Đăng xuất",
+    Location = new Point(18, 74),
+    Size = new Size(196, 32),
+    FlatStyle = FlatStyle.Flat,
+    Font = Theme.Bold(9f),
+    BackColor = Theme.SidebarHover,
+    ForeColor = Theme.SidebarText,
+    Cursor = Cursors.Hand,
+    UseVisualStyleBackColor = false
+};
+btnLogout.FlatAppearance.BorderSize = 0;
+btnLogout.FlatAppearance.MouseOverBackColor = Color.FromArgb(82, 58, 46);
+btnLogout.Click += BtnLogout_Click;
+
+userPanel.Controls.Add(_avatar);
+userPanel.Controls.Add(_lblUserName);
+userPanel.Controls.Add(_lblUserRole);
+userPanel.Controls.Add(btnLogout);
 
             sidebar.Controls.Add(brand, 0, 0);
             sidebar.Controls.Add(nav, 0, 1);
