@@ -146,7 +146,7 @@ namespace QuanLyQuanCaPhe.GUI.Forms
             Width = 1100;
             Height = 720;
             StartPosition = FormStartPosition.CenterScreen;
-            MinimumSize = new Size(900, 600);
+            MinimumSize = new Size(720, 540);
 
             BuildUI();
             LoadData();
@@ -171,15 +171,15 @@ namespace QuanLyQuanCaPhe.GUI.Forms
             pnlToolbar.Controls.Add(lblSearch);
 
             _txtTimKiem.Location = new Point(105, 23);
-            _txtTimKiem.Width = 320;
+            _txtTimKiem.Width = 200;
             _txtTimKiem.TextChanged += (s, e) => LoadData();
             pnlToolbar.Controls.Add(_txtTimKiem);
 
-            const int btnY = 19, btnW = 100, btnH = 36;
-            _btnThem.SetBounds(470, btnY, btnW, btnH);
-            _btnSua.SetBounds(580, btnY, btnW, btnH);
-            _btnXoa.SetBounds(690, btnY, btnW, btnH);
-            _btnLamMoi.SetBounds(800, btnY, btnW, btnH);
+            const int btnY = 19, btnW = 90, btnH = 36;
+            _btnThem.SetBounds(320, btnY, btnW, btnH);
+            _btnSua.SetBounds(415, btnY, btnW, btnH);
+            _btnXoa.SetBounds(510, btnY, btnW, btnH);
+            _btnLamMoi.SetBounds(605, btnY, btnW, btnH);
 
             _btnThem.Click += (s, e) => ThemNhaCungCap();
             _btnSua.Click += (s, e) => SuaNhaCungCap();
@@ -197,11 +197,11 @@ namespace QuanLyQuanCaPhe.GUI.Forms
                 BackColor = Color.FromArgb(245, 245, 245)
             };
 
-            AddLabeledInput(pnlInput, "Tên NCC:", _txtTen, 15, 15, 400);
-            AddLabeledInput(pnlInput, "Số ĐT:", _txtSdt, 540, 15, 250);
-            AddLabeledInput(pnlInput, "Địa chỉ:", _txtDiaChi, 15, 55, 400);
-            AddLabeledInput(pnlInput, "Trạng thái:", _cboTrangThai, 540, 55, 250);
-            AddLabeledInput(pnlInput, "Ghi chú:", _txtGhiChu, 15, 95, 775);
+            AddLabeledInput(pnlInput, "Tên NCC:", _txtTen, 15, 15, 270);
+            AddLabeledInput(pnlInput, "Số ĐT:", _txtSdt, 400, 15, 170);
+            AddLabeledInput(pnlInput, "Địa chỉ:", _txtDiaChi, 15, 55, 270);
+            AddLabeledInput(pnlInput, "Trạng thái:", _cboTrangThai, 400, 55, 170);
+            AddLabeledInput(pnlInput, "Ghi chú:", _txtGhiChu, 15, 95, 555);
             ChiNhapSo(_txtSdt, 11);
 
             _cboTrangThai.Items.AddRange(new object[] { "Đang hợp tác", "Ngừng hợp tác" });

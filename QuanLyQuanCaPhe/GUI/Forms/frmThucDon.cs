@@ -159,7 +159,7 @@ namespace QuanLyQuanCaPhe.GUI.Forms
             Width = 1240;
             Height = 780;
             StartPosition = FormStartPosition.CenterScreen;
-            MinimumSize = new Size(1050, 660);
+            MinimumSize = new Size(760, 560);
 
             _tabs.TabPages.Add(BuildTabMon());
             _tabs.TabPages.Add(BuildTabLoaiMon());
@@ -185,21 +185,23 @@ namespace QuanLyQuanCaPhe.GUI.Forms
                 BackColor = Color.FromArgb(245, 245, 245)
             };
 
-            AddLabeledInput(pnlInput, "Tên món:", _txtTenMon, 15, 15, 300);
-            AddLabeledInput(pnlInput, "Loại món:", _cboLoaiMon, 430, 15, 220);
-            AddLabeledInput(pnlInput, "Giá (VNĐ):", _txtGia, 770, 15, 180);
+            AddLabeledInput(pnlInput, "Tên món:", _txtTenMon, 10, 15, 170);
+            AddLabeledInput(pnlInput, "Loại món:", _cboLoaiMon, 290, 15, 110);
+            AddLabeledInput(pnlInput, "Giá (VNĐ):", _txtGia, 510, 15, 100);
 
-            AddLabeledInput(pnlInput, "Đơn vị tính:", _txtDvt, 15, 55, 300);
-            AddLabeledInput(pnlInput, "Giá nhập:", _txtGiaNhap, 430, 55, 220);
-            AddLabeledInput(pnlInput, "Tồn kho:", _txtTonKho, 770, 55, 180);
+            AddLabeledInput(pnlInput, "Đơn vị tính:", _txtDvt, 10, 55, 170);
+            AddLabeledInput(pnlInput, "Giá nhập:", _txtGiaNhap, 290, 55, 110);
+            AddLabeledInput(pnlInput, "Tồn kho:", _txtTonKho, 510, 55, 100);
+
+           
             ChiNhapSo(_txtGia, 9);
             ChiNhapSo(_txtGiaNhap, 9);
             ChiNhapSo(_txtTonKho, 6);
 
-            AddLabeledInput(pnlInput, "Mô tả:", _txtMoTaMon, 15, 95, 635);
+            AddLabeledInput(pnlInput, "Mô tả:", _txtMoTaMon, 10, 95, 395);
 
             _chkConBan.AutoSize = true;
-            _chkConBan.Location = new Point(770, 98); // Dời xuống ngang hàng Mô tả
+            _chkConBan.Location = new Point(510, 98); // Dời xuống ngang hàng Mô tả
             pnlInput.Controls.Add(_chkConBan);
 
             // Dời các nút bấm xuống dưới cùng
@@ -497,7 +499,11 @@ namespace QuanLyQuanCaPhe.GUI.Forms
         // ============================================================
         private void ThemLoai()
         {
-            var dto = new LoaiMonDTO { TenLoai = _txtTenLoai.Text.Trim() };
+            var dto = new LoaiMonDTO
+            {
+                TenLoai = _txtTenLoai.Text.Trim(),
+                MoTa = string.IsNullOrWhiteSpace(_txtMoTa.Text) ? null : _txtMoTa.Text.Trim()
+            };
             var (ok, msg) = _loaiMonBUS.Insert(dto);
             MessageBox.Show(msg, ok ? "Thành công" : "Lỗi",
                 MessageBoxButtons.OK,
@@ -518,7 +524,8 @@ namespace QuanLyQuanCaPhe.GUI.Forms
             var dto = new LoaiMonDTO
             {
                 MaLoai = _maLoaiDangChon,
-                TenLoai = _txtTenLoai.Text.Trim()
+                TenLoai = _txtTenLoai.Text.Trim(),
+                MoTa = string.IsNullOrWhiteSpace(_txtMoTa.Text) ? null : _txtMoTa.Text.Trim()
             };
             // Nếu DTO đã có MoTa: dto.MoTa = _txtMoTa.Text.Trim();
 
