@@ -24,14 +24,14 @@ namespace QuanLyQuanCaPhe.GUI.Navigation
                 // new PageItem("Nhà cung cấp", () => new frmNhaCungCap(), true),
 
                 // M4 - Thành viên 3
-                // new PageItem("Khách hàng", () => new frmKhachHang(), false),
+                new PageItem("Khách hàng", () => new frmKhachHang(), false),
 
                 // M5 - Thành viên 3
-                // new PageItem("Nhập hàng", () => new frmNhapHang(), true),
+                new PageItem("Nhập hàng", () => new frmNhapHang(), true),
 
                 // M6 - Thành viên 3
-                // new PageItem("Bán hàng", () => new frmBanHang(), false),
-                // new PageItem("Hóa đơn", () => new frmHoaDon(), false),
+                new PageItem("Bán hàng", () => new frmBanHang(), false),
+                new PageItem("Hóa đơn", () => new frmHoaDon(), false),
 
                 // M7 - Thành viên 1
                 // new PageItem("Nhân viên", () => new frmNhanVien(), true),
