@@ -671,9 +671,9 @@ Kết quả ghi vào `selftest.log` cạnh file chạy; dòng cuối là `KẾT 
 | 9 | Xác nhận phiếu nhập | Tồn kho tăng đúng số lượng, giá nhập cập nhật |  |
 | 10 | Hủy phiếu nhập chưa xác nhận | Phiếu chuyển `Đã hủy`, tồn kho không đổi |  |
 | 11 | In hóa đơn | Hộp thoại xem trước đủ thông tin, có dòng thẻ + bàn và tên khách hàng |  |
-| 12 | Thêm nhân viên trùng tên đăng nhập | Báo "Tên đăng nhập này đã được sử dụng" |  |
-| 13 | Xóa quản lý duy nhất | Bị chặn kèm thông báo |  |
-| 14 | Xóa khu vực còn bàn / xóa món đã bán / xóa thẻ đã dùng | Bị chặn, gợi ý chuyển trạng thái hoặc thu hồi thẻ |  |
+| 12 | Thêm nhân viên trùng tên đăng nhập | Báo "Tên đăng nhập này đã được sử dụng" | ✅ |
+| 13 | Xóa quản lý duy nhất | Bị chặn kèm thông báo | ✅ |
+| 14 | Xóa khu vực còn bàn / xóa món đã bán / xóa thẻ đã dùng | Bị chặn, gợi ý chuyển trạng thái hoặc thu hồi thẻ | ✅ |
 | 15 | Thống kê theo khoảng ngày | Doanh thu, số hóa đơn, biểu đồ khớp dữ liệu | ✅ |
 | 16 | Tải source về máy khác | Tự tạo CSDL và chạy được | ✅ |
 
