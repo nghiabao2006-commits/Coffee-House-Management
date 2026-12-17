@@ -146,7 +146,7 @@ namespace QuanLyQuanCaPhe.GUI.Forms
             SetColumn("TenVaiTro", "Vai trò", 13f, 95);
             SetColumn("DienThoai", "Điện thoại", 14f, 105);
             SetColumn("DiaChi", "Địa chỉ", 20f, 130);
-            SetColumn("NgayVaoLam", "Ngày vào làm", 13f, 100, "dd/MM/yyyy");
+            SetColumn("NgayVaoLam", "Ngày vào làm", 15f, 130, "dd/MM/yyyy");
             SetColumn("TrangThai", "Trạng thái", 13f, 100);
 
             _lblStatus.Text = table.Rows.Count == 0
@@ -582,6 +582,13 @@ namespace QuanLyQuanCaPhe.GUI.Forms
             column.HeaderText = header;
             column.FillWeight = fillWeight;
             column.MinimumWidth = minimumWidth;
+
+            if (name == "NgayVaoLam")
+            {
+                column.MinimumWidth = 130;
+                column.AutoSizeMode = DataGridViewAutoSizeColumnMode.AllCells;
+                column.HeaderCell.Style.WrapMode = DataGridViewTriState.False;
+            }
 
             if (!string.IsNullOrEmpty(format))
             {
