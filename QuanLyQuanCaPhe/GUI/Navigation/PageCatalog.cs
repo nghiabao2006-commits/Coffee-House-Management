@@ -19,8 +19,6 @@ namespace QuanLyQuanCaPhe.GUI.Navigation
                 // M2 - Thành viên 2
                 new PageItem("Thực đơn", () => new frmThucDon(), true),
                 new PageItem("Quản lý thẻ & Bàn", () => new frmQuanLyThe(), true),
-                // new PageItem("Thực đơn", () => new frmThucDon(), true),
-                // new PageItem("Quản lý thẻ & Bàn", () => new frmQuanLyThe(), true),
 
                 // M3 - Thành viên 2
                 new PageItem("Nhà cung cấp", () => new frmNhaCungCap(), true),
