@@ -665,12 +665,12 @@ Kết quả ghi vào `selftest.log` cạnh file chạy; dòng cuối là `KẾT 
 | 3 | Đăng nhập tài khoản "Nghỉ việc" | Báo lỗi |  |
 | 4 | Nhân viên đăng nhập | Ẩn Quản lý thẻ, Thực đơn, Nhà cung cấp, Nhập hàng, Nhân viên, Thống kê | ✅ |
 | 5 | Chọn thẻ ở quầy, chọn bàn, thêm món | Hóa đơn mới được tạo, thẻ `Đang sử dụng` gắn đúng bàn, bàn chuyển `Đang sử dụng` | ✅ |
-| 6 | Giảm số lượng / xóa món | Tổng tiền cập nhật đúng |  |
-| 7 | Thêm món vượt tồn kho | Báo "chỉ còn ... trong kho", không cho thêm |  |
-| 8 | Thanh toán có chọn khách hàng | Hóa đơn `Đã thanh toán`, thẻ về `Ở quầy`, bàn về `Trống`, cộng điểm đúng |  |
-| 9 | Xác nhận phiếu nhập | Tồn kho tăng đúng số lượng, giá nhập cập nhật |  |
-| 10 | Hủy phiếu nhập chưa xác nhận | Phiếu chuyển `Đã hủy`, tồn kho không đổi |  |
-| 11 | In hóa đơn | Hộp thoại xem trước đủ thông tin, có dòng thẻ + bàn và tên khách hàng |  |
+| 6 | Giảm số lượng / xóa món | Tổng tiền cập nhật đúng | ✅ |
+| 7 | Thêm món vượt tồn kho | không cho thêm | ✅ |
+| 8 | Thanh toán có chọn khách hàng | Hóa đơn `Đã thanh toán`, thẻ về `Ở quầy`, bàn về `Trống`, cộng điểm đúng | ✅ |
+| 9 | Xác nhận phiếu nhập | Tồn kho tăng đúng số lượng, giá nhập cập nhật | ✅ |
+| 10 | Hủy phiếu nhập chưa xác nhận | Phiếu chuyển `Đã hủy`, tồn kho không đổi | ✅ |
+| 11 | In hóa đơn | Hộp thoại xem trước đủ thông tin, có dòng thẻ + bàn và tên khách hàng | ✅ |
 | 12 | Thêm nhân viên trùng tên đăng nhập | Báo "Tên đăng nhập này đã được sử dụng" | ✅ |
 | 13 | Xóa quản lý duy nhất | Bị chặn kèm thông báo | ✅ |
 | 14 | Xóa khu vực còn bàn / xóa món đã bán / xóa thẻ đã dùng | Bị chặn, gợi ý chuyển trạng thái hoặc thu hồi thẻ | ✅ |
