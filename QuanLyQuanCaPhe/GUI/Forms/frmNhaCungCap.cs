@@ -1,4 +1,5 @@
 ﻿using System;
+using System.ComponentModel;
 using System.Data;
 using System.Drawing;
 using System.Windows.Forms;
@@ -8,7 +9,7 @@ using System.Linq;
 
 namespace QuanLyQuanCaPhe.GUI.Forms
 {
-    public class frmNhaCungCap : Form
+    public partial class frmNhaCungCap : Form
     {
         // (mới) khai báo cùng các biến của class
         private readonly KiemTra _kiemTra = new KiemTra();
@@ -142,6 +143,14 @@ namespace QuanLyQuanCaPhe.GUI.Forms
         // ==========================================================
         public frmNhaCungCap()
         {
+            InitializeComponent();
+
+            if (LicenseManager.UsageMode == LicenseUsageMode.Designtime)
+            {
+                return;
+            }
+
+            Controls.Clear();
             Text = "Quản lý nhà cung cấp";
             Width = 1100;
             Height = 720;

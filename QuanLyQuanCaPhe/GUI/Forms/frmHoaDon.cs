@@ -1,4 +1,5 @@
 ﻿using System;
+using System.ComponentModel;
 using System.Data;
 using System.Drawing;
 using System.Drawing.Printing;
@@ -12,7 +13,7 @@ using QuanLyQuanCaPhe.GUI.Printing;
 
 namespace QuanLyQuanCaPhe.GUI.Forms
 {
-    public class frmHoaDon : Form
+    public partial class frmHoaDon : Form
     {
         private static readonly CultureInfo VanHoaVietNam = CultureInfo.GetCultureInfo("vi-VN");
 
@@ -41,119 +42,38 @@ namespace QuanLyQuanCaPhe.GUI.Forms
         private static readonly Font ChuTieuDe = new Font("Segoe UI", 14F, FontStyle.Bold);
 
         private readonly HoaDonBUS _hoaDon = new HoaDonBUS();
-        private readonly TextBox _oMaHoaDon = new TextBox
-        {
-            Width = 175,
-            PlaceholderText = "Mã HĐ, thẻ, bàn, khách…",
-            MaxLength = 100,
-            Font = new Font("Segoe UI", 10F),
-            BorderStyle = BorderStyle.None,
-            BackColor = NenPhu,
-            ForeColor = XanhQuay
-        };
-        private readonly DateTimePicker _tu = new DateTimePicker
-        {
-            Format = DateTimePickerFormat.Short,
-            ShowCheckBox = true,
-            Checked = false,
-            Width = 114,
-            Font = new Font("Segoe UI", 9.75F)
-        };
-        private readonly DateTimePicker _den = new DateTimePicker
-        {
-            Format = DateTimePickerFormat.Short,
-            ShowCheckBox = true,
-            Checked = false,
-            Width = 114,
-            Font = new Font("Segoe UI", 9.75F)
-        };
-        private readonly ComboBox _tinhTrang = new ComboBox
-        {
-            DropDownStyle = ComboBoxStyle.DropDownList,
-            Width = 138,
-            Font = new Font("Segoe UI", 9.75F)
-        };
-        private readonly DataGridView _bang = TaoBangChinh();
-        private readonly Label _trangThai = new Label
-        {
-            AutoSize = true,
-            Anchor = AnchorStyles.Left,
-            Font = ChuNhoDam,
-            ForeColor = XanhQuay,
-            Margin = new Padding(2, 3, 2, 0)
-        };
-        private readonly Label _kpiTongThu = new Label
-        {
-            AutoSize = true,
-            Anchor = AnchorStyles.Right,
-            Font = ChuNhoDam,
-            ForeColor = XanhQuay,
-            BackColor = NenNut,
-            Padding = new Padding(10, 4, 10, 4),
-            Margin = Padding.Empty
-        };
 
         public frmHoaDon()
         {
-            Text = "Hóa đơn";
-            BackColor = NenQuay;
-            ForeColor = XanhQuay;
-            Font = ChuChinh;
-            DoubleBuffered = true;
-
-            var layout = new TableLayoutPanel
-            {
-                Dock = DockStyle.Fill,
-                ColumnCount = 1,
-                RowCount = 3,
-                Padding = new Padding(10),
-                BackColor = NenQuay
-            };
-
-            layout.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 100F));
-            layout.RowStyles.Add(new RowStyle(SizeType.AutoSize));
-            layout.RowStyles.Add(new RowStyle(SizeType.Percent, 100F));
-            layout.RowStyles.Add(new RowStyle(SizeType.AutoSize));
-
-            // 1. Thanh công cụ gọn trên 1 dải (tự co khít chiều cao, không tốn diện tích dọc)
-            var thanhCongCu = new FlowLayoutPanel
-            {
-                Dock = DockStyle.Fill,
-                AutoSize = true,
-                AutoSizeMode = AutoSizeMode.GrowAndShrink,
-                WrapContents = true,
-                BackColor = MatThe,
-                Padding = new Padding(10, 7, 10, 5),
-                Margin = new Padding(0, 0, 0, 8)
-            };
-            GanVienKhung(thanhCongCu, VienQuay);
-
-            var khungTim = new Panel
-            {
-                Width = 195,
-                Height = 34,
-                BackColor = NenPhu,
-                Padding = new Padding(8, 6, 8, 4),
-                Margin = new Padding(0, 0, 6, 2)
-            };
-            GanVienKhung(khungTim, VienQuay);
-            _oMaHoaDon.Dock = DockStyle.Fill;
-            khungTim.Controls.Add(_oMaHoaDon);
-
-            _tinhTrang.Items.AddRange(new object[]
-            {
-                "Mọi trạng thái", "Chưa thanh toán", "Đã thanh toán", "Đã hủy"
-            });
+            InitializeComponent();
             _tinhTrang.SelectedIndex = 0;
-            _tinhTrang.Margin = new Padding(0, 4, 8, 2);
-            _tu.Margin = new Padding(0, 5, 6, 2);
-            _den.Margin = new Padding(0, 5, 8, 2);
 
-            var tim = TaoNut("Lọc", KieuNutChinhXanh);
-            var tatCa = TaoNut("Đặt lại", KieuNutPhu);
+            if (LicenseManager.UsageMode == LicenseUsageMode.Designtime)
+            {
+                return;
+            }
 
-            tim.Click += (_, _) => TaiDanhSach();
-            tatCa.Click += (_, _) =>
+            GanVienKhung(_thanhCongCu, VienQuay);
+            GanVienKhung(_khungTim, VienQuay);
+            GanVienKhung(_theBang, VienQuay);
+
+            typeof(Control)
+                .GetProperty("DoubleBuffered", BindingFlags.Instance | BindingFlags.NonPublic)
+                ?.SetValue(_bang, true, null);
+
+            _bang.Columns.Clear();
+            ThemCot("MaHD", "Mã HĐ", 7F, 64);
+            ThemCot("NgayLap", "Ngày lập", 14F, 128, "dd/MM/yyyy HH:mm");
+            ThemCot("NgayThanhToan", "Thanh toán lúc", 14F, 128, "dd/MM/yyyy HH:mm");
+            ThemCot("TenNV", "Nhân viên", 13F, 108);
+            ThemCot("TenKH", "Khách hàng", 13F, 108);
+            ThemCot("TheBan", "Thẻ · Bàn", 13F, 108);
+            ThemCot("PhuongThucThanhToan", "Phương thức", 10F, 92);
+            ThemCot("TrangThai", "Trạng thái", 11F, 108);
+            ThemCot("ThanhTien", "Thành tiền (đ)", 12F, 110, "N0");
+
+            _nutTim.Click += (_, _) => TaiDanhSach();
+            _nutTatCa.Click += (_, _) =>
             {
                 _oMaHoaDon.Clear();
                 _tu.Checked = _den.Checked = false;
@@ -168,55 +88,11 @@ namespace QuanLyQuanCaPhe.GUI.Forms
                     TaiDanhSach();
                 }
             };
-
-            var vachNgan = new Panel
-            {
-                Width = 1,
-                Height = 24,
-                BackColor = VienQuay,
-                Margin = new Padding(4, 5, 8, 2)
-            };
-
-            var xemChiTiet = TaoNut("Chi tiết", KieuNutPhu);
-            xemChiTiet.Click += (_, _) => XemChiTiet();
-
-            var moLaiBanHang = TaoNut("Mở lại bán hàng", KieuNutChinhXanh);
-            moLaiBanHang.Click += (_, _) => MoLaiBanHang();
-
-            var inDon = TaoNut("Xem bản in", KieuNutVang);
-            inDon.Click += (_, _) => InDon();
-
-            thanhCongCu.Controls.Add(khungTim);
-            thanhCongCu.Controls.Add(_tinhTrang);
-            thanhCongCu.Controls.Add(TaoNhanLoc("Từ:"));
-            thanhCongCu.Controls.Add(_tu);
-            thanhCongCu.Controls.Add(TaoNhanLoc("Đến:"));
-            thanhCongCu.Controls.Add(_den);
-            thanhCongCu.Controls.Add(tim);
-            thanhCongCu.Controls.Add(tatCa);
-            thanhCongCu.Controls.Add(vachNgan);
-            thanhCongCu.Controls.Add(xemChiTiet);
-            thanhCongCu.Controls.Add(moLaiBanHang);
-            thanhCongCu.Controls.Add(inDon);
-
-            if (Session.IsQuanLy)
-            {
-                var huy = TaoNut("Hủy đơn chờ", KieuNutNguyHiem);
-                huy.Margin = new Padding(4, 0, 0, 2);
-                huy.Click += (_, _) => HuyDon();
-                thanhCongCu.Controls.Add(huy);
-            }
-
-            // 2. Bảng sổ hóa đơn co giãn toàn chiều ngang màn hình
-            ThemCot("MaHD", "Mã HĐ", 7F, 64);
-            ThemCot("NgayLap", "Ngày lập", 14F, 128, "dd/MM/yyyy HH:mm");
-            ThemCot("NgayThanhToan", "Thanh toán lúc", 14F, 128, "dd/MM/yyyy HH:mm");
-            ThemCot("TenNV", "Nhân viên", 13F, 108);
-            ThemCot("TenKH", "Khách hàng", 13F, 108);
-            ThemCot("TheBan", "Thẻ · Bàn", 13F, 108);
-            ThemCot("PhuongThucThanhToan", "Phương thức", 10F, 92);
-            ThemCot("TrangThai", "Trạng thái", 11F, 108);
-            ThemCot("ThanhTien", "Thành tiền (đ)", 12F, 110, "N0");
+            _nutXemChiTiet.Click += (_, _) => XemChiTiet();
+            _nutMoLaiBanHang.Click += (_, _) => MoLaiBanHang();
+            _nutInDon.Click += (_, _) => InDon();
+            _nutHuy.Click += (_, _) => HuyDon();
+            _nutHuy.Visible = Session.IsQuanLy;
 
             _bang.CellDoubleClick += (_, e) =>
             {
@@ -235,27 +111,6 @@ namespace QuanLyQuanCaPhe.GUI.Forms
                         : tt == "Chưa thanh toán" ? ChuCho : ChuNguyHiem;
                 }
             };
-
-            var theBang = TaoKhungThe(new Padding(0, 0, 0, 6));
-            theBang.Controls.Add(_bang);
-
-            var chanTrang = new TableLayoutPanel
-            {
-                Dock = DockStyle.Fill,
-                AutoSize = true,
-                AutoSizeMode = AutoSizeMode.GrowAndShrink,
-                ColumnCount = 2,
-                Margin = Padding.Empty
-            };
-            chanTrang.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 100F));
-            chanTrang.ColumnStyles.Add(new ColumnStyle(SizeType.AutoSize));
-            chanTrang.Controls.Add(_trangThai, 0, 0);
-            chanTrang.Controls.Add(_kpiTongThu, 1, 0);
-
-            layout.Controls.Add(thanhCongCu, 0, 0);
-            layout.Controls.Add(theBang, 0, 1);
-            layout.Controls.Add(chanTrang, 0, 2);
-            Controls.Add(layout);
 
             Load += (_, _) => TaiDanhSach();
         }

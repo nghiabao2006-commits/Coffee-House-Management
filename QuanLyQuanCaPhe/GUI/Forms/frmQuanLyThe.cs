@@ -1,6 +1,7 @@
 ﻿using QuanLyQuanCaPhe.BUS;
 using QuanLyQuanCaPhe.DTO;
 using System;
+using System.ComponentModel;
 using System.Data;
 using System.Drawing;
 using System.Windows.Forms;
@@ -10,7 +11,7 @@ namespace QuanLyQuanCaPhe.GUI.Forms
 {
 
     
-    public class frmQuanLyThe : Form
+    public partial class frmQuanLyThe : Form
     {
         // (mới) khai báo cùng các biến của class
         private readonly KiemTra _kiemTra = new KiemTra();
@@ -190,6 +191,14 @@ namespace QuanLyQuanCaPhe.GUI.Forms
 
         public frmQuanLyThe()
         {
+            InitializeComponent();
+
+            if (LicenseManager.UsageMode == LicenseUsageMode.Designtime)
+            {
+                return;
+            }
+
+            Controls.Clear();
             Text = "Quản lý Thẻ số, Bàn & Khu vực";
             BuildUi();
             LoadAllData();

@@ -1,4 +1,5 @@
 ﻿using System;
+using System.ComponentModel;
 using System.Data;
 using System.Drawing;
 using System.Windows.Forms;
@@ -9,7 +10,7 @@ using QuanLyQuanCaPhe.GUI.Controls;
 
 namespace QuanLyQuanCaPhe.GUI.Forms
 {
-    public class frmNhanVien : Form
+    public partial class frmNhanVien : Form
     {
         private readonly NhanVienBUS _bus = new NhanVienBUS();
         private readonly UiGrid _grid = new UiGrid();
@@ -18,6 +19,14 @@ namespace QuanLyQuanCaPhe.GUI.Forms
 
         public frmNhanVien()
         {
+            InitializeComponent();
+
+            if (LicenseManager.UsageMode == LicenseUsageMode.Designtime)
+            {
+                return;
+            }
+
+            Controls.Clear();
             Text = "Nhân viên";
             Dock = DockStyle.Fill;
             BackColor = Theme.Background;

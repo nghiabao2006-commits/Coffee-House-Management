@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.ComponentModel;
 using System.Data;
 using System.Drawing;
 using System.Globalization;
@@ -12,7 +13,7 @@ using QuanLyQuanCaPhe.DTO;
 
 namespace QuanLyQuanCaPhe.GUI.Forms
 {
-    public class frmNhapHang : Form
+    public partial class frmNhapHang : Form
     {
         private static readonly CultureInfo VanHoaVietNam = CultureInfo.GetCultureInfo("vi-VN");
 
@@ -41,74 +42,33 @@ namespace QuanLyQuanCaPhe.GUI.Forms
         private static readonly Font ChuTieuDe = new Font("Segoe UI", 14F, FontStyle.Bold);
 
         private readonly NhapHangBUS _bus = new NhapHangBUS();
-        private readonly DataGridView _bang = Bang();
-        private readonly Label _thongKe = new Label { AutoSize = true, Font = ChuNhoDam, ForeColor = ChuPhu };
 
         public frmNhapHang()
         {
-            Text = "Nhập hàng";
-            BackColor = NenQuay;
-            ForeColor = XanhQuay;
-            Font = ChuChinh;
-            DoubleBuffered = true;
+            InitializeComponent();
 
-            var boCuc = new TableLayoutPanel
+            if (LicenseManager.UsageMode == LicenseUsageMode.Designtime)
             {
-                Dock = DockStyle.Fill,
-                ColumnCount = 1,
-                RowCount = 3,
-                Padding = new Padding(10),
-                BackColor = NenQuay
-            };
-            boCuc.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 100F));
-            boCuc.RowStyles.Add(new RowStyle(SizeType.AutoSize));
-            boCuc.RowStyles.Add(new RowStyle(SizeType.Percent, 100F));
-            boCuc.RowStyles.Add(new RowStyle(SizeType.AutoSize));
+                return;
+            }
 
-            // 1. Thẻ thanh công cụ: tách nút Xác nhận nhập kho và Hủy phiếu sang 2 phía để tránh bấm nhầm
-            var bangCongCu = new TableLayoutPanel
-            {
-                Dock = DockStyle.Fill,
-                AutoSize = true,
-                AutoSizeMode = AutoSizeMode.GrowAndShrink,
-                ColumnCount = 2,
-                Padding = new Padding(10, 8, 10, 6),
-                Margin = new Padding(0, 0, 0, 8),
-                BackColor = MatThe
-            };
-            GanVienKhung(bangCongCu, VienQuay);
-            bangCongCu.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 100F));
-            bangCongCu.ColumnStyles.Add(new ColumnStyle(SizeType.AutoSize));
+            GanVienKhung(_bangCongCu, VienQuay);
+            GanVienKhung(_theBang, VienQuay);
 
-            var cumTrai = new FlowLayoutPanel
-            {
-                Dock = DockStyle.Fill,
-                AutoSize = true,
-                WrapContents = true,
-                Margin = Padding.Empty
-            };
+            typeof(Control)
+                .GetProperty("DoubleBuffered", BindingFlags.Instance | BindingFlags.NonPublic)
+                ?.SetValue(_bang, true, null);
 
-            Nut(cumTrai, "+ Phiếu nhập mới", () => Mo(null), KieuNutChinhXanh);
-            Nut(cumTrai, "Xem / Sửa phiếu", () =>
+            _nutMoi.Click += (_, _) => Lam(() => Mo(null));
+            _nutXemSua.Click += (_, _) => Lam(() =>
             {
                 if (Chon() is DataRowView dong) Mo(dong);
                 else _thongKe.Text = "Hãy chọn một phiếu nhập trong bảng.";
-            }, KieuNutPhu);
-            Nut(cumTrai, "Xác nhận nhập kho", () => Chot(true), KieuNutVang);
-            Nut(cumTrai, "Tải lại", Tai, KieuNutPhu);
+            });
+            _nutXacNhan.Click += (_, _) => Lam(() => Chot(true));
+            _nutTaiLai.Click += (_, _) => Lam(Tai);
+            _nutHuy.Click += (_, _) => Lam(() => Chot(false));
 
-            var cumPhai = new FlowLayoutPanel
-            {
-                AutoSize = true,
-                WrapContents = false,
-                Margin = Padding.Empty
-            };
-            Nut(cumPhai, "Hủy phiếu chờ", () => Chot(false), KieuNutNguyHiem);
-
-            bangCongCu.Controls.Add(cumTrai, 0, 0);
-            bangCongCu.Controls.Add(cumPhai, 1, 0);
-
-            // 2. Bảng danh sách phiếu nhập
             _bang.CellDoubleClick += (_, e) =>
             {
                 if (e.RowIndex >= 0 && Chon() is DataRowView dong) Mo(dong);
@@ -126,14 +86,6 @@ namespace QuanLyQuanCaPhe.GUI.Forms
                         : tt == "Chờ xác nhận" ? ChuCho : ChuNguyHiem;
                 }
             };
-
-            var theBang = TaoKhungThe(new Padding(0, 0, 0, 8));
-            theBang.Controls.Add(_bang);
-
-            boCuc.Controls.Add(bangCongCu, 0, 0);
-            boCuc.Controls.Add(theBang, 0, 1);
-            boCuc.Controls.Add(_thongKe, 0, 2);
-            Controls.Add(boCuc);
 
             Load += (_, _) => Lam(Tai);
         }

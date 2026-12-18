@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.ComponentModel;
 using System.Drawing;
 using System.Globalization;
 using System.Windows.Forms;
@@ -9,17 +10,12 @@ using QuanLyQuanCaPhe.GUI.Navigation;
 namespace QuanLyQuanCaPhe.GUI.Forms
 {
     /// <summary>Khung màn hình chính: sidebar, khu nội dung, thông tin nhân viên và đăng xuất.</summary>
-    public class frmMain : Form
+    public partial class frmMain : Form
     {
         private const string TrangChu = "Trang chủ";
 
         private BufferedPanel _avatar;
-        private Label _lblUserName;
-        private Label _lblUserRole;
 
-        private readonly Panel _content;
-        private readonly Label _lblPageTitle;
-        private readonly Label _lblDate;
         private readonly System.Windows.Forms.Timer _clock;
         private readonly List<PageItem> _pages = PageCatalog.Create();
         private Control _currentPage;
@@ -43,83 +39,24 @@ namespace QuanLyQuanCaPhe.GUI.Forms
 
         public frmMain()
         {
-            Text = "Phần mềm quản lý quán cà phê T1";
-            StartPosition = FormStartPosition.CenterScreen;
-            WindowState = FormWindowState.Maximized;
-            MinimumSize = new Size(1024, 680);
-            BackColor = Theme.Background;
-            Font = Theme.Font(10f);
-            DoubleBuffered = true;
+            InitializeComponent();
 
-            var root = new TableLayoutPanel
+            if (LicenseManager.UsageMode == LicenseUsageMode.Designtime)
             {
-                Dock = DockStyle.Fill,
-                ColumnCount = 2,
-                RowCount = 1,
-                Margin = Padding.Empty,
-                Padding = Padding.Empty
-            };
-            root.ColumnStyles.Add(new ColumnStyle(SizeType.Absolute, 232f));
-            root.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 100f));
-            root.RowStyles.Add(new RowStyle(SizeType.Percent, 100f));
+                return;
+            }
 
-            root.Controls.Add(BuildSidebar(), 0, 0);
+            _root.Controls.Remove(_sidebar);
+            _sidebar.Dispose();
+            _root.Controls.Add(BuildSidebar(), 0, 0);
 
-            var right = new TableLayoutPanel
-            {
-                Dock = DockStyle.Fill,
-                ColumnCount = 1,
-                RowCount = 2,
-                Margin = Padding.Empty,
-                Padding = Padding.Empty
-            };
-            right.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 100f));
-            right.RowStyles.Add(new RowStyle(SizeType.Absolute, 74f));
-            right.RowStyles.Add(new RowStyle(SizeType.Percent, 100f));
-
-            var header = new Panel
-            {
-                Dock = DockStyle.Fill,
-                BackColor = Color.White,
-                Margin = Padding.Empty
-            };
-            header.Paint += delegate(object sender, PaintEventArgs e)
+            _header.Paint += delegate(object sender, PaintEventArgs e)
             {
                 using (var pen = new Pen(Theme.Border))
                 {
-                    e.Graphics.DrawLine(pen, 0, header.Height - 1, header.Width, header.Height - 1);
+                    e.Graphics.DrawLine(pen, 0, _header.Height - 1, _header.Width, _header.Height - 1);
                 }
             };
-
-            _lblPageTitle = Theme.CreateBoldLabel(TrangChu, 17f, Theme.Text);
-            _lblPageTitle.Location = new Point(24, 20);
-
-            _lblDate = new Label
-            {
-                Dock = DockStyle.Right,
-                Width = 340,
-                TextAlign = ContentAlignment.MiddleRight,
-                Padding = new Padding(0, 0, 24, 0),
-                Font = Theme.Font(9.5f),
-                ForeColor = Theme.Muted,
-                BackColor = Color.Transparent
-            };
-
-            header.Controls.Add(_lblPageTitle);
-            header.Controls.Add(_lblDate);
-
-            _content = new Panel
-            {
-                Dock = DockStyle.Fill,
-                BackColor = Theme.Background,
-                Padding = new Padding(20),
-                Margin = Padding.Empty
-            };
-
-            right.Controls.Add(header, 0, 0);
-            right.Controls.Add(_content, 0, 1);
-            root.Controls.Add(right, 1, 0);
-            Controls.Add(root);
 
             _clock = new System.Windows.Forms.Timer { Interval = 60000 };
             _clock.Tick += delegate { UpdateClock(); };
@@ -221,94 +158,84 @@ namespace QuanLyQuanCaPhe.GUI.Forms
             }
 
             var userPanel = new Panel
-{
-    Dock = DockStyle.Fill,
-    BackColor = Theme.Sidebar,
-    Margin = Padding.Empty
-};
-userPanel.Paint += delegate(object sender, PaintEventArgs e)
-{
-    using (var pen = new Pen(Color.FromArgb(75, 57, 47)))
-    {
-        e.Graphics.DrawLine(pen, 16, 0, userPanel.Width - 16, 0);
-    }
-};
+            {
+                Dock = DockStyle.Fill,
+                BackColor = Theme.Sidebar,
+                Margin = Padding.Empty
+            };
+            userPanel.Paint += delegate(object sender, PaintEventArgs e)
+            {
+                using (var pen = new Pen(Color.FromArgb(75, 57, 47)))
+                {
+                    e.Graphics.DrawLine(pen, 16, 0, userPanel.Width - 16, 0);
+                }
+            };
 
-_avatar = new BufferedPanel
-{
-    Location = new Point(18, 18),
-    Size = new Size(42, 42),
-    BackColor = Theme.Sidebar
-};
-_avatar.Paint += delegate(object sender, PaintEventArgs e)
-{
-    e.Graphics.SmoothingMode = System.Drawing.Drawing2D.SmoothingMode.AntiAlias;
+            _avatar = new BufferedPanel
+            {
+                Location = new Point(18, 18),
+                Size = new Size(42, 42),
+                BackColor = Theme.Sidebar
+            };
+            _avatar.Paint += delegate(object sender, PaintEventArgs e)
+            {
+                e.Graphics.SmoothingMode = System.Drawing.Drawing2D.SmoothingMode.AntiAlias;
+                using (var brush = new SolidBrush(Color.FromArgb(92, 66, 52)))
+                {
+                    e.Graphics.FillEllipse(brush, 0, 0, 41, 41);
+                }
+                using (var font = new Font("Segoe UI", 10f, FontStyle.Bold))
+                using (var textBrush = new SolidBrush(Color.White))
+                using (var format = new StringFormat { Alignment = StringAlignment.Center, LineAlignment = StringAlignment.Center })
+                {
+                    e.Graphics.DrawString(GetInitials(Session.TenNV), font, textBrush,
+                        new RectangleF(0, 0, 42, 42), format);
+                }
+            };
 
-    using (var brush = new SolidBrush(Color.FromArgb(92, 66, 52)))
-    {
-        e.Graphics.FillEllipse(brush, 0, 0, 41, 41);
-    }
+            _lblUserName = new Label
+            {
+                Text = Session.TenNV,
+                Font = Theme.Bold(9.5f),
+                ForeColor = Color.White,
+                AutoSize = false,
+                AutoEllipsis = true,
+                Location = new Point(70, 18),
+                Size = new Size(146, 20),
+                BackColor = Color.Transparent
+            };
 
-    using (var font = new Font("Segoe UI", 10f, FontStyle.Bold))
-    using (var textBrush = new SolidBrush(Color.White))
-    using (var format = new StringFormat
-    {
-        Alignment = StringAlignment.Center,
-        LineAlignment = StringAlignment.Center
-    })
-    {
-        e.Graphics.DrawString(
-            GetInitials(Session.TenNV),
-            font,
-            textBrush,
-            new RectangleF(0, 0, 42, 42),
-            format);
-    }
-};
+            _lblUserRole = new Label
+            {
+                Text = Session.TenVaiTro,
+                Font = Theme.Font(8.5f),
+                ForeColor = Color.FromArgb(196, 174, 154),
+                AutoSize = false,
+                Location = new Point(70, 38),
+                Size = new Size(146, 18),
+                BackColor = Color.Transparent
+            };
 
-_lblUserName = new Label
-{
-    Text = Session.TenNV,
-    Font = Theme.Bold(9.5f),
-    ForeColor = Color.White,
-    AutoSize = false,
-    AutoEllipsis = true,
-    Location = new Point(70, 18),
-    Size = new Size(146, 20),
-    BackColor = Color.Transparent
-};
+            var btnLogout = new Button
+            {
+                Text = "Đăng xuất",
+                Location = new Point(18, 74),
+                Size = new Size(196, 32),
+                FlatStyle = FlatStyle.Flat,
+                Font = Theme.Bold(9f),
+                BackColor = Theme.SidebarHover,
+                ForeColor = Theme.SidebarText,
+                Cursor = Cursors.Hand,
+                UseVisualStyleBackColor = false
+            };
+            btnLogout.FlatAppearance.BorderSize = 0;
+            btnLogout.FlatAppearance.MouseOverBackColor = Color.FromArgb(82, 58, 46);
+            btnLogout.Click += BtnLogout_Click;
 
-_lblUserRole = new Label
-{
-    Text = Session.TenVaiTro,
-    Font = Theme.Font(8.5f),
-    ForeColor = Color.FromArgb(196, 174, 154),
-    AutoSize = false,
-    Location = new Point(70, 38),
-    Size = new Size(146, 18),
-    BackColor = Color.Transparent
-};
-
-var btnLogout = new Button
-{
-    Text = "Đăng xuất",
-    Location = new Point(18, 74),
-    Size = new Size(196, 32),
-    FlatStyle = FlatStyle.Flat,
-    Font = Theme.Bold(9f),
-    BackColor = Theme.SidebarHover,
-    ForeColor = Theme.SidebarText,
-    Cursor = Cursors.Hand,
-    UseVisualStyleBackColor = false
-};
-btnLogout.FlatAppearance.BorderSize = 0;
-btnLogout.FlatAppearance.MouseOverBackColor = Color.FromArgb(82, 58, 46);
-btnLogout.Click += BtnLogout_Click;
-
-userPanel.Controls.Add(_avatar);
-userPanel.Controls.Add(_lblUserName);
-userPanel.Controls.Add(_lblUserRole);
-userPanel.Controls.Add(btnLogout);
+            userPanel.Controls.Add(_avatar);
+            userPanel.Controls.Add(_lblUserName);
+            userPanel.Controls.Add(_lblUserRole);
+            userPanel.Controls.Add(btnLogout);
 
             sidebar.Controls.Add(brand, 0, 0);
             sidebar.Controls.Add(nav, 0, 1);
