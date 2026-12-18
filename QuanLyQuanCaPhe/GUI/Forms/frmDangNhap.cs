@@ -1,4 +1,5 @@
 using System;
+using System.ComponentModel;
 using System.Drawing;
 using System.Drawing.Drawing2D;
 using System.Threading.Tasks;
@@ -14,23 +15,8 @@ namespace QuanLyQuanCaPhe.GUI.Forms
     /// Màn hình đăng nhập: nửa trái là cảnh quán cà phê có đèn thả trần (bấm/kéo dây để bật tắt),
     /// nửa phải là thẻ đăng nhập. Đèn tắt thì cả phòng và thẻ cùng tối đi.
     /// </summary>
-    public class frmDangNhap : Form
+    public partial class frmDangNhap : Form
     {
-        private readonly TextBox _txtTenDangNhap;
-        private readonly TextBox _txtMatKhau;
-        private readonly CheckBox _chkHienMatKhau;
-        private readonly Button _btnDangNhap;
-        private readonly Button _btnCauHinh;
-        private readonly Label _lblTrangThai;
-        private readonly Label _lblTitle;
-        private readonly Label _lblSub;
-        private readonly Label _lblUser;
-        private readonly Label _lblPass;
-        private readonly Label _lblDemoTitle;
-        private readonly Label _lblDemo;
-        private readonly Panel _card;
-        private readonly Panel _divider;
-        private readonly Panel _panelPhai;
         private readonly LampRoom _room;
 
         private bool _sanSang;
@@ -40,45 +26,24 @@ namespace QuanLyQuanCaPhe.GUI.Forms
 
         public frmDangNhap()
         {
-            Text = "Đăng nhập – Quản lý quán cà phê T1";
-            StartPosition = FormStartPosition.CenterScreen;
-            ClientSize = new Size(1180, 720);
-            MinimumSize = new Size(1000, 650);
-            BackColor = Color.FromArgb(12, 9, 8);
-            Font = Theme.Font(10f);
-            DoubleBuffered = true;
+            InitializeComponent();
 
-            var root = new TableLayoutPanel
+            if (LicenseManager.UsageMode == LicenseUsageMode.Designtime)
             {
-                Dock = DockStyle.Fill,
-                ColumnCount = 2,
-                RowCount = 1,
-                Margin = Padding.Empty,
-                Padding = Padding.Empty
-            };
-            root.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 56f));
-            root.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 44f));
-            root.RowStyles.Add(new RowStyle(SizeType.Percent, 100f));
+                return;
+            }
+
+            _root.Controls.Remove(_panelTraiDesign);
+            _panelTraiDesign.Dispose();
 
             _room = new LampRoom { Dock = DockStyle.Fill, Margin = Padding.Empty };
             _room.LightChanged += delegate { };
             _room.FrameRendered += Room_FrameRendered;
+            _root.Controls.Add(_room, 0, 0);
 
-            _panelPhai = new Panel
-            {
-                Dock = DockStyle.Fill,
-                BackColor = Color.FromArgb(251, 248, 243),
-                Margin = Padding.Empty
-            };
             _panelPhai.Resize += delegate { CenterCard(); };
             _panelPhai.Paint += PanelPhai_Paint;
 
-            _card = new Panel
-            {
-                Width = 390,
-                Height = 552,
-                BackColor = Color.White
-            };
             _card.Paint += delegate(object sender, PaintEventArgs e)
             {
                 using (var pen = new Pen(_cardSang ? Theme.Border : Theme.NightBorder))
@@ -87,111 +52,14 @@ namespace QuanLyQuanCaPhe.GUI.Forms
                 }
             };
 
-            _lblTitle = Theme.CreateBoldLabel("Đăng nhập", 22f, Theme.Text);
-            _lblTitle.Location = new Point(34, 28);
-
-            _lblSub = Theme.CreateLabel("Chào mừng bạn đến với Coffee T1", 9.5f, Theme.Muted);
-            _lblSub.Location = new Point(34, 72);
-
-            _lblUser = Theme.CreateFieldLabel("Tên đăng nhập");
-            _lblUser.Location = new Point(34, 112);
-
-            _txtTenDangNhap = Theme.CreateTextBox();
-            _txtTenDangNhap.Location = new Point(34, 134);
-            _txtTenDangNhap.Width = 322;
-            _txtTenDangNhap.MaxLength = 50;
-            _txtTenDangNhap.TabIndex = 0;
-
-            _lblPass = Theme.CreateFieldLabel("Mật khẩu");
-            _lblPass.Location = new Point(34, 180);
-
-            _txtMatKhau = Theme.CreateTextBox();
-            _txtMatKhau.Location = new Point(34, 202);
-            _txtMatKhau.Width = 322;
-            _txtMatKhau.MaxLength = 100;
-            _txtMatKhau.UseSystemPasswordChar = true;
-            _txtMatKhau.TabIndex = 1;
-
-            _chkHienMatKhau = new CheckBox
-            {
-                Text = "Hiện mật khẩu",
-                Font = Theme.Font(9.5f),
-                ForeColor = Theme.Muted,
-                Location = new Point(34, 242),
-                Width = 150,
-                Height = 24,
-                BackColor = Color.Transparent
-            };
             _chkHienMatKhau.CheckedChanged += delegate
             {
                 _txtMatKhau.UseSystemPasswordChar = !_chkHienMatKhau.Checked;
             };
-
-            _btnDangNhap = Theme.CreateButton("ĐĂNG NHẬP", true);
-            _btnDangNhap.Location = new Point(34, 276);
-            _btnDangNhap.Width = 322;
-            _btnDangNhap.Height = 44;
-            _btnDangNhap.Enabled = false;
-            _btnDangNhap.TabIndex = 2;
             _btnDangNhap.Click += BtnDangNhap_Click;
-
-            _lblTrangThai = new Label
-            {
-                Text = "Đang chuẩn bị cơ sở dữ liệu...",
-                Font = Theme.Font(9f),
-                ForeColor = Theme.Muted,
-                Location = new Point(34, 332),
-                Width = 322,
-                Height = 44,
-                BackColor = Color.Transparent
-            };
             _lblTrangThai.Click += LblTrangThai_Click;
-
-            _divider = new Panel
-            {
-                BackColor = Theme.Border,
-                Location = new Point(34, 388),
-                Width = 322,
-                Height = 1
-            };
-
-            _lblDemoTitle = Theme.CreateBoldLabel("TÀI KHOẢN DEMO", 8.5f, Theme.Muted);
-            _lblDemoTitle.Location = new Point(34, 400);
-
-            _lblDemo = Theme.CreateLabel(
-                "Quản lý:    admin / 123456\n" +
-                "Nhân viên: nhanvien / 123456\n" +
-                "Nhân viên 2: nhanvien2 / 123456",
-                9f, Theme.Text);
-            _lblDemo.Location = new Point(34, 420);
-
-            _btnCauHinh = Theme.CreateButton("Cấu hình kết nối SQL Server", false);
-            _btnCauHinh.Location = new Point(34, 492);
-            _btnCauHinh.Width = 322;
-            _btnCauHinh.Height = 34;
-            _btnCauHinh.Font = Theme.Bold(9.5f);
             _btnCauHinh.Click += BtnCauHinh_Click;
 
-            _card.Controls.Add(_lblTitle);
-            _card.Controls.Add(_lblSub);
-            _card.Controls.Add(_lblUser);
-            _card.Controls.Add(_txtTenDangNhap);
-            _card.Controls.Add(_lblPass);
-            _card.Controls.Add(_txtMatKhau);
-            _card.Controls.Add(_chkHienMatKhau);
-            _card.Controls.Add(_btnDangNhap);
-            _card.Controls.Add(_lblTrangThai);
-            _card.Controls.Add(_divider);
-            _card.Controls.Add(_lblDemoTitle);
-            _card.Controls.Add(_lblDemo);
-            _card.Controls.Add(_btnCauHinh);
-
-            _panelPhai.Controls.Add(_card);
-            root.Controls.Add(_room, 0, 0);
-            root.Controls.Add(_panelPhai, 1, 0);
-            Controls.Add(root);
-
-            AcceptButton = _btnDangNhap;
             Load += FrmDangNhap_Load;
             Shown += delegate { CenterCard(); };
         }

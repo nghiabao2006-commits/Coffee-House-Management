@@ -1,5 +1,6 @@
 ﻿using System;
 using System.Collections.Generic;
+using System.ComponentModel;
 using System.Data;
 using System.Drawing;
 using System.Drawing.Printing;
@@ -15,7 +16,7 @@ using QuanLyQuanCaPhe.GUI.Printing;
 
 namespace QuanLyQuanCaPhe.GUI.Forms
 {
-    public class frmBanHang : Form
+    public partial class frmBanHang : Form
     {
         private static readonly CultureInfo VanHoaVietNam =
             CultureInfo.GetCultureInfo("vi-VN");
@@ -54,29 +55,6 @@ namespace QuanLyQuanCaPhe.GUI.Forms
 
         private readonly BanHangBUS _banHang = new BanHangBUS();
         private readonly List<DongDonHang> _donHang = new List<DongDonHang>();
-        private readonly DataGridView _bangDon = new DataGridView();
-        private readonly Label _nhanDemMon = new Label();
-        private readonly Label _nhanCheDoDon = new Label();
-        private readonly Label _tomTatTien = new Label();
-        private readonly Label _chiTietGiamGia = new Label();
-        private readonly Label _tongTien = new Label();
-        private readonly Button _chonThe = new Button { Text = "Mang đi · Chọn thẻ / Đơn chờ", UseMnemonic = false };
-        private readonly Button _luuDonBan = new Button { Text = "Lưu đơn chờ", UseMnemonic = false };
-        private readonly Button _chonKhach = new Button { Text = "Khách lẻ · Chọn khách" };
-        private readonly Button _boKhach = new Button { Text = "Khách lẻ" };
-        private readonly Button _tangSoLuong = new Button { Text = "+ Tăng" };
-        private readonly Button _giamSoLuong = new Button { Text = "− Giảm" };
-        private readonly Button _xoaMon = new Button { Text = "Xóa món" };
-        private readonly Button _inTamTinh = new Button { Text = "Xem tạm tính" };
-        private readonly Button _nutGiamGia = new Button { Text = "Giảm giá" };
-        private readonly Button _thuTienMat = new Button
-        {
-            Text = "Thu tiền mặt",
-            Dock = DockStyle.Fill,
-            Height = 48,
-            Enabled = false,
-            Margin = new Padding(0, 8, 0, 0)
-        };
 
         private decimal _tongDonHang;
         private decimal _giamGia;
@@ -107,35 +85,23 @@ namespace QuanLyQuanCaPhe.GUI.Forms
 
         public frmBanHang()
         {
-            Text = "Bán hàng";
-            BackColor = NenQuay;
-            ForeColor = XanhQuay;
-            Font = ChuQuay;
-            DoubleBuffered = true;
+            InitializeComponent();
 
-            var layout = new TableLayoutPanel
+            if (LicenseManager.UsageMode == LicenseUsageMode.Designtime)
             {
-                Dock = DockStyle.Fill,
-                ColumnCount = 2,
-                RowCount = 1,
-                Padding = new Padding(8),
-                BackColor = NenQuay
-            };
+                return;
+            }
 
-            layout.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 100F));
-            layout.ColumnStyles.Add(new ColumnStyle(SizeType.Absolute, 360F));
-            layout.RowStyles.Add(new RowStyle(SizeType.Percent, 100F));
+            KhoiTaoKhuThucDon();
+            KhoiTaoKhuDonHang();
 
-            layout.Controls.Add(TaoKhuThucDon(), 0, 0);
-            layout.Controls.Add(TaoKhuDonHang(), 1, 0);
-            layout.Resize += (_, _) => CapNhatBoCucChinh(layout);
+            _layout.Resize += (_, _) => CapNhatBoCucChinh(_layout);
             Load += (_, _) =>
             {
-                CapNhatBoCucChinh(layout);
+                CapNhatBoCucChinh(_layout);
                 MoDonDuocChuyenTuHoaDon();
             };
-            DpiChanged += (_, _) => CapNhatBoCucChinh(layout);
-            Controls.Add(layout);
+            DpiChanged += (_, _) => CapNhatBoCucChinh(_layout);
 
             if (!(_maHdCanMoLai.HasValue && _maNvCanMoLai == Session.MaNV))
             {
@@ -197,6 +163,7 @@ namespace QuanLyQuanCaPhe.GUI.Forms
         {
             if (disposing)
             {
+                components?.Dispose();
                 if (!_donBan.HasValue && !_maThe.HasValue && _donHang.Count > 0 && Session.MaNV > 0)
                 {
                     _maNvNhap = Session.MaNV;
@@ -243,79 +210,15 @@ namespace QuanLyQuanCaPhe.GUI.Forms
             }
         }
 
-        private Control TaoKhuThucDon()
+        private void KhoiTaoKhuThucDon()
         {
-            var theThucDon = TaoKhungThe(new Padding(0, 0, 10, 0));
-            var khuThucDon = new TableLayoutPanel
-            {
-                Dock = DockStyle.Fill,
-                ColumnCount = 1,
-                RowCount = 3,
-                Padding = new Padding(14),
-                BackColor = MatThe
-            };
-            khuThucDon.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 100F));
-            khuThucDon.RowStyles.Add(new RowStyle(SizeType.AutoSize));
-            khuThucDon.RowStyles.Add(new RowStyle(SizeType.AutoSize));
-            khuThucDon.RowStyles.Add(new RowStyle(SizeType.Percent, 100F));
+            GanVienKhung(_theThucDon, VienQuay);
+            GanVienKhung(_khungTim, VienQuay);
+            KieuNutPhu(_taiLaiMon);
+            KieuNutPhu(_xoaTim);
+            _xoaTim.MinimumSize = new Size(50, 26);
 
-            // Hàng tiêu đề: Thực đơn + số món + nút Tải lại thực đơn
-            var dauThucDon = new TableLayoutPanel
-            {
-                Dock = DockStyle.Fill,
-                AutoSize = true,
-                ColumnCount = 3,
-                Margin = new Padding(0, 0, 0, 10)
-            };
-            dauThucDon.ColumnStyles.Add(new ColumnStyle(SizeType.AutoSize));
-            dauThucDon.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 100F));
-            dauThucDon.ColumnStyles.Add(new ColumnStyle(SizeType.AutoSize));
-
-            var tieuDe = TaoTieuDeLon("Thực đơn");
-            tieuDe.Margin = new Padding(0, 2, 10, 0);
-
-            _nhanDemMon.AutoSize = true;
-            _nhanDemMon.Font = ChuNhoDam;
-            _nhanDemMon.ForeColor = ChuPhu;
-            _nhanDemMon.BackColor = NenNut;
-            _nhanDemMon.Padding = new Padding(10, 5, 10, 5);
-            _nhanDemMon.Margin = new Padding(0, 4, 8, 0);
-
-            var taiLaiMon = new Button
-            {
-                Text = "Tải lại món",
-                AutoSize = true,
-                Height = 36,
-                Padding = new Padding(10, 0, 10, 0),
-                Margin = Padding.Empty
-            };
-            KieuNutPhu(taiLaiMon);
-
-            dauThucDon.Controls.Add(tieuDe, 0, 0);
-            dauThucDon.Controls.Add(_nhanDemMon, 1, 0);
-            dauThucDon.Controls.Add(taiLaiMon, 2, 0);
-
-            // Hàng tìm kiếm món có hỗ trợ bộ gõ tiếng Việt live + nút xóa nhanh
-            var khungTim = new Panel
-            {
-                Dock = DockStyle.Fill,
-                Height = 42,
-                BackColor = NenPhu,
-                Padding = new Padding(12, 8, 8, 6),
-                Margin = new Padding(0, 0, 0, 12)
-            };
-            GanVienKhung(khungTim, VienQuay);
-
-            var nhanKinhLup = new Label
-            {
-                Text = "Tìm:",
-                AutoSize = true,
-                Dock = DockStyle.Left,
-                Font = ChuNhoDam,
-                ForeColor = ChuPhu,
-                Padding = new Padding(0, 3, 8, 0)
-            };
-
+            // Thay ô TextBox tĩnh trong Designer bằng OTimMonTextBox hỗ trợ gõ tiếng Việt live
             var oTimKiem = new OTimMonTextBox
             {
                 Dock = DockStyle.Fill,
@@ -325,41 +228,21 @@ namespace QuanLyQuanCaPhe.GUI.Forms
                 BackColor = NenPhu,
                 ForeColor = XanhQuay
             };
+            _khungTim.Controls.Remove(_oTimKiemDesign);
+            _oTimKiemDesign.Dispose();
+            _khungTim.Controls.Add(oTimKiem);
+            oTimKiem.BringToFront();
 
-            var xoaTim = new Button
-            {
-                Text = "Xóa",
-                Dock = DockStyle.Right,
-                Width = 54,
-                Visible = false,
-                Margin = Padding.Empty
-            };
-            KieuNutPhu(xoaTim);
-            xoaTim.MinimumSize = new Size(50, 26);
-
-            khungTim.Controls.Add(oTimKiem);
-            khungTim.Controls.Add(nhanKinhLup);
-            khungTim.Controls.Add(xoaTim);
-
-            var danhSachMon = new FlowLayoutPanel
-            {
-                Dock = DockStyle.Fill,
-                AutoScroll = true,
-                WrapContents = true,
-                BackColor = MatThe,
-                Margin = Padding.Empty,
-                Padding = new Padding(0, 2, 0, 4)
-            };
-            BatDoubleBuffer(danhSachMon);
+            BatDoubleBuffer(_danhSachMon);
 
             _napLaiThucDon = () =>
             {
-                danhSachMon.SuspendLayout();
+                _danhSachMon.SuspendLayout();
                 try
                 {
-                    while (danhSachMon.Controls.Count > 0)
+                    while (_danhSachMon.Controls.Count > 0)
                     {
-                        danhSachMon.Controls[0].Dispose();
+                        _danhSachMon.Controls[0].Dispose();
                     }
 
                     _tongMonDangBan = 0;
@@ -368,32 +251,32 @@ namespace QuanLyQuanCaPhe.GUI.Forms
                         foreach (var mon in _banHang.LayMonDangBan())
                         {
                             _tongMonDangBan++;
-                            danhSachMon.Controls.Add(
+                            _danhSachMon.Controls.Add(
                                 TaoNutMon(mon.MaMon, mon.TenMon, mon.Gia, mon.SoLuongTon));
                         }
 
                         if (_tongMonDangBan == 0)
                         {
-                            danhSachMon.Controls.Add(TaoThongBaoRong("Chưa có món đang mở bán."));
+                            _danhSachMon.Controls.Add(TaoThongBaoRong("Chưa có món đang mở bán."));
                         }
                     }
                     catch (SqlException)
                     {
-                        danhSachMon.Controls.Add(TaoThongBaoRong(
+                        _danhSachMon.Controls.Add(TaoThongBaoRong(
                             "Không tải được thực đơn. Kiểm tra kết nối SQL Server rồi nhấn 'Tải lại món'."));
                     }
                 }
                 finally
                 {
-                    danhSachMon.ResumeLayout();
+                    _danhSachMon.ResumeLayout();
                 }
 
-                CanCotMon(danhSachMon);
-                LocThucDon(danhSachMon, oTimKiem.Text);
+                CanCotMon(_danhSachMon);
+                LocThucDon(_danhSachMon, oTimKiem.Text);
             };
 
-            taiLaiMon.Click += (_, _) => _napLaiThucDon();
-            xoaTim.Click += (_, _) =>
+            _taiLaiMon.Click += (_, _) => _napLaiThucDon();
+            _xoaTim.Click += (_, _) =>
             {
                 oTimKiem.Clear();
                 oTimKiem.Focus();
@@ -401,18 +284,12 @@ namespace QuanLyQuanCaPhe.GUI.Forms
 
             oTimKiem.TuKhoaThayDoi += tuKhoa =>
             {
-                xoaTim.Visible = !string.IsNullOrEmpty(tuKhoa);
-                LocThucDon(danhSachMon, tuKhoa);
+                _xoaTim.Visible = !string.IsNullOrEmpty(tuKhoa);
+                LocThucDon(_danhSachMon, tuKhoa);
             };
 
-            danhSachMon.Resize += (_, _) => CanCotMon(danhSachMon);
+            _danhSachMon.Resize += (_, _) => CanCotMon(_danhSachMon);
             _napLaiThucDon();
-
-            khuThucDon.Controls.Add(dauThucDon, 0, 0);
-            khuThucDon.Controls.Add(khungTim, 0, 1);
-            khuThucDon.Controls.Add(danhSachMon, 0, 2);
-            theThucDon.Controls.Add(khuThucDon);
-            return theThucDon;
         }
 
         private void LocThucDon(FlowLayoutPanel danhSachMon, string noiDung)
@@ -459,75 +336,15 @@ namespace QuanLyQuanCaPhe.GUI.Forms
             }
         }
 
-        private Control TaoKhuDonHang()
+        private void KhoiTaoKhuDonHang()
         {
-            var theDonHang = TaoKhungThe(Padding.Empty);
-            var khuDonHang = new TableLayoutPanel
-            {
-                Dock = DockStyle.Fill,
-                ColumnCount = 1,
-                RowCount = 6,
-                Padding = new Padding(12, 10, 12, 10),
-                BackColor = MatThe
-            };
-            khuDonHang.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 100F));
-            khuDonHang.RowStyles.Add(new RowStyle(SizeType.AutoSize)); // 0: Tiêu đề đơn
-            khuDonHang.RowStyles.Add(new RowStyle(SizeType.AutoSize)); // 1: Thẻ/Bàn + Khách
-            khuDonHang.RowStyles.Add(new RowStyle(SizeType.Percent, 100F)); // 2: Bảng món
-            khuDonHang.RowStyles.Add(new RowStyle(SizeType.AutoSize)); // 3: Thanh chỉnh dòng món
-            khuDonHang.RowStyles.Add(new RowStyle(SizeType.AutoSize)); // 4: Hộp tổng tiền
-            khuDonHang.RowStyles.Add(new RowStyle(SizeType.AutoSize)); // 5: Nút Thu tiền mặt
+            GanVienKhung(_theDonHang, VienQuay);
+            GanVienKhung(_khungBangDon, VienQuay);
+            GanVienKhung(_khungThanhTien, VienQuay);
 
-            // 0. Hàng tiêu đề Đơn đang mở + Nhãn chế độ
-            var dauDon = new TableLayoutPanel
-            {
-                Dock = DockStyle.Fill,
-                AutoSize = true,
-                ColumnCount = 2,
-                Margin = new Padding(0, 0, 0, 8)
-            };
-            dauDon.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 100F));
-            dauDon.ColumnStyles.Add(new ColumnStyle(SizeType.AutoSize));
-
-            var tieuDeDon = TaoTieuDeLon("Đơn đang mở");
-            tieuDeDon.Margin = Padding.Empty;
-
-            _nhanCheDoDon.AutoSize = true;
-            _nhanCheDoDon.Font = ChuNhoDam;
-            _nhanCheDoDon.BackColor = NenNut;
-            _nhanCheDoDon.ForeColor = XanhQuay;
-            _nhanCheDoDon.Padding = new Padding(10, 5, 10, 5);
-            _nhanCheDoDon.Margin = new Padding(6, 3, 0, 0);
-            _nhanCheDoDon.Text = "Tại quầy / Mang đi";
-
-            dauDon.Controls.Add(tieuDeDon, 0, 0);
-            dauDon.Controls.Add(_nhanCheDoDon, 1, 0);
-
-            // 1. Cụm chọn Thẻ/Bàn và Khách hàng chia 2 hàng rõ ràng, chống bấm nhầm
-            var khuThongTinPhucVu = new TableLayoutPanel
-            {
-                Dock = DockStyle.Fill,
-                AutoSize = true,
-                ColumnCount = 2,
-                RowCount = 2,
-                Margin = new Padding(0, 0, 0, 8)
-            };
-            khuThongTinPhucVu.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 100F));
-            khuThongTinPhucVu.ColumnStyles.Add(new ColumnStyle(SizeType.AutoSize));
-
-            _chonThe.Dock = DockStyle.Fill;
-            _chonThe.Height = 38;
-            _chonThe.TextAlign = ContentAlignment.MiddleLeft;
-            _chonThe.Padding = new Padding(10, 0, 10, 0);
-            _chonThe.Margin = new Padding(0, 0, 6, 6);
-            _chonThe.AutoEllipsis = true;
             KieuNutPhu(_chonThe);
             _chonThe.Click += (_, _) => ThaoTacDon(ChonTheVaBan);
 
-            _luuDonBan.AutoSize = true;
-            _luuDonBan.Height = 38;
-            _luuDonBan.Padding = new Padding(10, 0, 10, 0);
-            _luuDonBan.Margin = new Padding(0, 0, 0, 6);
             KieuNutChinhXanh(_luuDonBan);
             _luuDonBan.EnabledChanged += (_, _) => CapNhatGiaoDienNutLuuDon();
             _luuDonBan.Click += (_, _) => ThaoTacDon(() =>
@@ -539,12 +356,6 @@ namespace QuanLyQuanCaPhe.GUI.Forms
                     MessageBoxButtons.OK, MessageBoxIcon.Information);
             });
 
-            _chonKhach.Dock = DockStyle.Fill;
-            _chonKhach.Height = 38;
-            _chonKhach.TextAlign = ContentAlignment.MiddleLeft;
-            _chonKhach.Padding = new Padding(10, 0, 10, 0);
-            _chonKhach.Margin = new Padding(0, 0, 6, 0);
-            _chonKhach.AutoEllipsis = true;
             KieuNutPhu(_chonKhach);
             _chonKhach.Click += (_, _) =>
             {
@@ -560,10 +371,6 @@ namespace QuanLyQuanCaPhe.GUI.Forms
                 }
             };
 
-            _boKhach.AutoSize = true;
-            _boKhach.Height = 38;
-            _boKhach.Padding = new Padding(10, 0, 10, 0);
-            _boKhach.Margin = Padding.Empty;
             KieuNutPhu(_boKhach);
             _boKhach.Click += (_, _) =>
             {
@@ -583,198 +390,17 @@ namespace QuanLyQuanCaPhe.GUI.Forms
                 DatLaiDonHienTai();
             };
 
-            khuThongTinPhucVu.Controls.Add(_chonThe, 0, 0);
-            khuThongTinPhucVu.Controls.Add(_luuDonBan, 1, 0);
-            khuThongTinPhucVu.Controls.Add(_chonKhach, 0, 1);
-            khuThongTinPhucVu.Controls.Add(_boKhach, 1, 1);
-
-            // 2. Bảng giỏ hàng DataGridView dòng cao 38px dễ quét mắt & chạm chọn
-            CauHinhBangDon();
-            var khungBangDon = new Panel
-            {
-                Dock = DockStyle.Fill,
-                BackColor = MatThe,
-                Padding = new Padding(1),
-                Margin = new Padding(0, 2, 0, 8)
-            };
-            GanVienKhung(khungBangDon, VienQuay);
-            khungBangDon.Controls.Add(_bangDon);
-
-            // 3. Thanh chỉnh số lượng / xóa món / tạm tính / giảm giá
-            var thanhChinhDon = TaoThanhChinhDon();
-
-            // 4. Hộp tóm tắt tổng thanh toán
-            var khungThanhTien = new TableLayoutPanel
-            {
-                Dock = DockStyle.Fill,
-                AutoSize = true,
-                AutoSizeMode = AutoSizeMode.GrowAndShrink,
-                ColumnCount = 1,
-                BackColor = NenPhu,
-                Padding = new Padding(10, 8, 10, 8),
-                Margin = new Padding(0, 6, 0, 0)
-            };
-            GanVienKhung(khungThanhTien, VienQuay);
-
-            var bangThanhTien = new TableLayoutPanel
-            {
-                Dock = DockStyle.Fill,
-                AutoSize = true,
-                ColumnCount = 2,
-                RowCount = 2
-            };
-            bangThanhTien.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 50F));
-            bangThanhTien.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 50F));
-
-            _chiTietGiamGia.AutoSize = true;
-            _chiTietGiamGia.Font = ChuNho;
-            _chiTietGiamGia.ForeColor = ChuPhu;
-            _chiTietGiamGia.Margin = new Padding(0, 0, 0, 2);
-            _chiTietGiamGia.Visible = false;
-            bangThanhTien.SetColumnSpan(_chiTietGiamGia, 2);
-
-            _tomTatTien.AutoSize = true;
-            _tomTatTien.Text = "Tổng thanh toán (0 món)";
-            _tomTatTien.Font = ChuNut;
-            _tomTatTien.ForeColor = XanhQuay;
-            _tomTatTien.Anchor = AnchorStyles.Left;
-            _tomTatTien.Margin = Padding.Empty;
-
-            _tongTien.AutoSize = true;
-            _tongTien.Text = DinhDangTien(0);
-            _tongTien.Font = ChuTien;
-            _tongTien.ForeColor = XanhQuay;
-            _tongTien.Anchor = AnchorStyles.Right;
-            _tongTien.TextAlign = ContentAlignment.MiddleRight;
-            _tongTien.Margin = Padding.Empty;
-
-            bangThanhTien.Controls.Add(_chiTietGiamGia, 0, 0);
-            bangThanhTien.Controls.Add(_tomTatTien, 0, 1);
-            bangThanhTien.Controls.Add(_tongTien, 1, 1);
-            khungThanhTien.Controls.Add(bangThanhTien);
-
-            // 5. Nút chính Thu tiền mặt (vàng nhấn đúng chuẩn Web POS)
-            CapNhatMauNutThuTien();
-            _thuTienMat.EnabledChanged += (_, _) => CapNhatMauNutThuTien();
-            _thuTienMat.Click += (_, _) => MoHopThuTienMat();
-
-            khuDonHang.Controls.Add(dauDon, 0, 0);
-            khuDonHang.Controls.Add(khuThongTinPhucVu, 0, 1);
-            khuDonHang.Controls.Add(khungBangDon, 0, 2);
-            khuDonHang.Controls.Add(thanhChinhDon, 0, 3);
-            khuDonHang.Controls.Add(khungThanhTien, 0, 4);
-            khuDonHang.Controls.Add(_thuTienMat, 0, 5);
-
-            CapNhatTrangThaiPhucVu();
-            CapNhatNutChinhDon();
-
-            theDonHang.Controls.Add(khuDonHang);
-            return theDonHang;
-        }
-
-        private void CauHinhBangDon()
-        {
             BatDoubleBuffer(_bangDon);
-            _bangDon.Dock = DockStyle.Fill;
-            _bangDon.BackgroundColor = MatThe;
-            _bangDon.BorderStyle = BorderStyle.None;
-            _bangDon.CellBorderStyle = DataGridViewCellBorderStyle.SingleHorizontal;
-            _bangDon.GridColor = VienNhe;
-            _bangDon.EnableHeadersVisualStyles = false;
-            _bangDon.ReadOnly = true;
-            _bangDon.AllowUserToAddRows = false;
-            _bangDon.AllowUserToDeleteRows = false;
-            _bangDon.AllowUserToResizeRows = false;
-            _bangDon.RowHeadersVisible = false;
-            _bangDon.MultiSelect = false;
-            _bangDon.SelectionMode = DataGridViewSelectionMode.FullRowSelect;
-            _bangDon.AutoSizeColumnsMode = DataGridViewAutoSizeColumnsMode.Fill;
-            _bangDon.ColumnHeadersBorderStyle = DataGridViewHeaderBorderStyle.Single;
-            _bangDon.ColumnHeadersHeightSizeMode = DataGridViewColumnHeadersHeightSizeMode.DisableResizing;
-            _bangDon.ColumnHeadersHeight = 34;
-            _bangDon.RowTemplate.Height = 36;
-
-            _bangDon.ColumnHeadersDefaultCellStyle = new DataGridViewCellStyle
-            {
-                BackColor = NenNut,
-                ForeColor = XanhQuay,
-                SelectionBackColor = NenNut,
-                SelectionForeColor = XanhQuay,
-                Font = ChuNhoDam,
-                WrapMode = DataGridViewTriState.False,
-                Padding = new Padding(6, 0, 6, 0)
-            };
-
-            _bangDon.DefaultCellStyle = new DataGridViewCellStyle
-            {
-                BackColor = MatThe,
-                ForeColor = XanhQuay,
-                SelectionBackColor = NenChon,
-                SelectionForeColor = XanhQuay,
-                Font = ChuQuay,
-                Padding = new Padding(6, 2, 6, 2)
-            };
-
-            _bangDon.AlternatingRowsDefaultCellStyle = new DataGridViewCellStyle
-            {
-                BackColor = Color.FromArgb(250, 251, 246),
-                ForeColor = XanhQuay,
-                SelectionBackColor = NenChon,
-                SelectionForeColor = XanhQuay
-            };
-
-            var cotMon = new DataGridViewTextBoxColumn
-            {
-                Name = "TenMon",
-                HeaderText = "Món",
-                FillWeight = 46F,
-                MinimumWidth = 92,
-                SortMode = DataGridViewColumnSortMode.NotSortable
-            };
-
-            var cotDonGia = new DataGridViewTextBoxColumn
-            {
-                Name = "DonGia",
-                HeaderText = "Đơn giá",
-                FillWeight = 18F,
-                MinimumWidth = 58,
-                SortMode = DataGridViewColumnSortMode.NotSortable
-            };
-            cotDonGia.DefaultCellStyle.Alignment = DataGridViewContentAlignment.MiddleRight;
-            cotDonGia.HeaderCell.Style.Alignment = DataGridViewContentAlignment.MiddleRight;
-
-            var cotSoLuong = new DataGridViewTextBoxColumn
-            {
-                Name = "SoLuong",
-                HeaderText = "SL",
-                FillWeight = 11F,
-                MinimumWidth = 36,
-                SortMode = DataGridViewColumnSortMode.NotSortable
-            };
-            cotSoLuong.DefaultCellStyle.Alignment = DataGridViewContentAlignment.MiddleCenter;
-            cotSoLuong.DefaultCellStyle.Font = ChuNut;
-            cotSoLuong.HeaderCell.Style.Alignment = DataGridViewContentAlignment.MiddleCenter;
-
-            var cotThanhTien = new DataGridViewTextBoxColumn
-            {
-                Name = "ThanhTien",
-                HeaderText = "Thành tiền",
-                FillWeight = 25F,
-                MinimumWidth = 78,
-                SortMode = DataGridViewColumnSortMode.NotSortable
-            };
-            cotThanhTien.DefaultCellStyle.Alignment = DataGridViewContentAlignment.MiddleRight;
-            cotThanhTien.DefaultCellStyle.Font = ChuNut;
-            cotThanhTien.HeaderCell.Style.Alignment = DataGridViewContentAlignment.MiddleRight;
-
-            _bangDon.Columns.AddRange(cotMon, cotDonGia, cotSoLuong, cotThanhTien);
+            _cotDonGia.HeaderCell.Style.Alignment = DataGridViewContentAlignment.MiddleRight;
+            _cotSoLuong.HeaderCell.Style.Alignment = DataGridViewContentAlignment.MiddleCenter;
+            _cotThanhTien.HeaderCell.Style.Alignment = DataGridViewContentAlignment.MiddleRight;
             _bangDon.SizeChanged += (_, _) =>
             {
                 float tiLeDpi = DeviceDpi > 0 ? DeviceDpi / 96F : 1F;
                 bool duRongHienDonGia = _bangDon.ClientSize.Width >= (int)Math.Round(335 * tiLeDpi);
-                if (cotDonGia.Visible != duRongHienDonGia)
+                if (_cotDonGia.Visible != duRongHienDonGia)
                 {
-                    cotDonGia.Visible = duRongHienDonGia;
+                    _cotDonGia.Visible = duRongHienDonGia;
                 }
             };
             _bangDon.SelectionChanged += (_, _) =>
@@ -784,6 +410,56 @@ namespace QuanLyQuanCaPhe.GUI.Forms
                     CapNhatNutChinhDon();
                 }
             };
+
+            KieuNutPhu(_giamSoLuong);
+            _giamSoLuong.Click += (_, _) => DoiSoLuongMon(-1);
+            KieuNutPhu(_tangSoLuong);
+            _tangSoLuong.Click += (_, _) => DoiSoLuongMon(1);
+            KieuNutNguyHiem(_xoaMon);
+            _xoaMon.Click += (_, _) => XoaMonDangChon();
+
+            KieuNutPhu(_inTamTinh);
+            _inTamTinh.Click += (_, _) =>
+            {
+                if (_donHang.Count == 0) return;
+                try
+                {
+                    string khach = string.IsNullOrWhiteSpace(_tenKhach) ? "Khách lẻ" : _tenKhach;
+                    InvoicePrinter.XemTruoc(
+                        ChuSoHuu(),
+                        "Phiếu tạm tính",
+                        $"{_chonThe.Text} · KH: {khach} · NV: {Session.TenNV}",
+                        _donHang.Select(dong => (dong.TenMon, dong.SoLuong, dong.DonGia)).ToArray(),
+                        _tongDonHang);
+                }
+                catch (InvalidPrinterException)
+                {
+                    MessageBox.Show(ChuSoHuu(), "Hãy cấu hình máy in mặc định rồi thử lại.", Text,
+                        MessageBoxButtons.OK, MessageBoxIcon.Warning);
+                }
+            };
+
+            if (Session.IsQuanLy)
+            {
+                KieuNutPhu(_nutGiamGia);
+                _nutGiamGia.Click += (_, _) => NhapGiamGia();
+            }
+            else
+            {
+                _hangTienIch.Controls.Remove(_nutGiamGia);
+                _hangTienIch.ColumnCount = 1;
+                _hangTienIch.ColumnStyles.Clear();
+                _hangTienIch.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 100F));
+                _inTamTinh.Margin = Padding.Empty;
+            }
+
+            _tongTien.Text = DinhDangTien(0);
+            CapNhatMauNutThuTien();
+            _thuTienMat.EnabledChanged += (_, _) => CapNhatMauNutThuTien();
+            _thuTienMat.Click += (_, _) => MoHopThuTienMat();
+
+            CapNhatTrangThaiPhucVu();
+            CapNhatNutChinhDon();
         }
 
         private Button TaoNutMon(int maMon, string tenMon, decimal donGia, int soLuongTon)
@@ -2092,11 +1768,6 @@ namespace QuanLyQuanCaPhe.GUI.Forms
             }
 
             return ketQua.ToString();
-        }
-
-        private void InitializeComponent()
-        {
-
         }
 
         private static string DinhDangTien(decimal soTien)

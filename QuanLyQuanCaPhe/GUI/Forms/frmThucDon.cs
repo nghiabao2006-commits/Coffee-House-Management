@@ -2,6 +2,7 @@
 using QuanLyQuanCaPhe.DAL;
 using QuanLyQuanCaPhe.DTO;
 using System;
+using System.ComponentModel;
 using System.Data;
 using System.Drawing;
 using System.Windows.Forms;
@@ -9,7 +10,7 @@ using System.Linq;
 
 namespace QuanLyQuanCaPhe.GUI.Forms
 {
-    public class frmThucDon : Form
+    public partial class frmThucDon : Form
     {
         // (mới) khai báo cùng các biến của class
         private readonly KiemTra _kiemTra = new KiemTra();
@@ -155,6 +156,14 @@ namespace QuanLyQuanCaPhe.GUI.Forms
         // ============================================================
         public frmThucDon()
         {
+            InitializeComponent();
+
+            if (LicenseManager.UsageMode == LicenseUsageMode.Designtime)
+            {
+                return;
+            }
+
+            Controls.Clear();
             Text = "Quản lý thực đơn";
             Width = 1240;
             Height = 780;

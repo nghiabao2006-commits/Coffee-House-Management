@@ -1,5 +1,6 @@
 ﻿using System;
 using System.Collections.Generic;
+using System.ComponentModel;
 using System.Data;
 using System.Drawing;
 using System.Globalization;
@@ -10,7 +11,7 @@ using QuanLyQuanCaPhe.GUI.Controls;
 
 namespace QuanLyQuanCaPhe.GUI.Forms
 {
-    public class frmThongKe : Form
+    public partial class frmThongKe : Form
     {
         private static readonly CultureInfo ViCulture =
             CultureInfo.GetCultureInfo("vi-VN");
@@ -37,6 +38,14 @@ namespace QuanLyQuanCaPhe.GUI.Forms
 
         public frmThongKe()
         {
+            InitializeComponent();
+
+            if (LicenseManager.UsageMode == LicenseUsageMode.Designtime)
+            {
+                return;
+            }
+
+            Controls.Clear();
             Text = "Thống kê";
             Dock = DockStyle.Fill;
             BackColor = Theme.Background;

@@ -1,4 +1,5 @@
 using System;
+using System.ComponentModel;
 using System.Drawing;
 using System.Windows.Forms;
 using QuanLyQuanCaPhe.DAL;
@@ -6,77 +7,20 @@ using QuanLyQuanCaPhe.DAL;
 namespace QuanLyQuanCaPhe.GUI.Forms
 {
     /// <summary>Cho phép nhập tên SQL Server nếu máy không có LocalDB mặc định.</summary>
-    public class frmKetNoiCSDL : Form
+    public partial class frmKetNoiCSDL : Form
     {
-        private readonly TextBox _txtServer;
-        private readonly Label _lblMessage;
-        private readonly Button _btnSave;
-
         public frmKetNoiCSDL()
         {
-            Text = "Cấu hình kết nối SQL Server";
-            StartPosition = FormStartPosition.CenterParent;
-            FormBorderStyle = FormBorderStyle.FixedDialog;
-            MaximizeBox = false;
-            MinimizeBox = false;
-            ShowInTaskbar = false;
-            ClientSize = new Size(540, 330);
-            BackColor = Theme.Background;
-            Padding = new Padding(28);
+            InitializeComponent();
 
-            var title = Theme.CreateBoldLabel("Kết nối cơ sở dữ liệu", 16f, Theme.Text);
-            title.Location = new Point(28, 22);
+            if (LicenseManager.UsageMode == LicenseUsageMode.Designtime)
+            {
+                return;
+            }
 
-            var description = Theme.CreateLabel(
-                "Phần mềm dùng SQL Server LocalDB mặc định. Nếu máy bạn dùng SQL Server Express,\n" +
-                "hãy nhập tên máy chủ bên dưới (ví dụ: .\\SQLEXPRESS).",
-                9.5f, Theme.Muted);
-            description.Location = new Point(28, 58);
-            description.MaximumSize = new Size(484, 0);
-
-            var lblServer = Theme.CreateFieldLabel("Tên máy chủ SQL Server");
-            lblServer.Location = new Point(28, 108);
-
-            _txtServer = Theme.CreateTextBox();
-            _txtServer.Location = new Point(28, 132);
-            _txtServer.Width = 484;
             _txtServer.Text = GetCurrentServer();
-
-            var note = Theme.CreateLabel("Xác thực Windows (Integrated Security) được dùng tự động.",
-                8.5f, Theme.Muted);
-            note.Location = new Point(28, 162);
-
-            _lblMessage = Theme.CreateLabel(string.Empty, 9f, Theme.Muted);
-            _lblMessage.Location = new Point(28, 190);
-            _lblMessage.MaximumSize = new Size(484, 42);
-
-            var btnTest = Theme.CreateButton("Kiểm tra kết nối", false);
-            btnTest.Location = new Point(28, 250);
-            btnTest.Width = 150;
-            btnTest.Click += BtnTest_Click;
-
-            _btnSave = Theme.CreateButton("Lưu và kết nối", true);
-            _btnSave.Location = new Point(188, 250);
-            _btnSave.Width = 150;
+            _btnTest.Click += BtnTest_Click;
             _btnSave.Click += BtnSave_Click;
-
-            var btnCancel = Theme.CreateButton("Hủy", false);
-            btnCancel.Location = new Point(348, 250);
-            btnCancel.Width = 100;
-            btnCancel.DialogResult = DialogResult.Cancel;
-
-            Controls.Add(title);
-            Controls.Add(description);
-            Controls.Add(lblServer);
-            Controls.Add(_txtServer);
-            Controls.Add(note);
-            Controls.Add(_lblMessage);
-            Controls.Add(btnTest);
-            Controls.Add(_btnSave);
-            Controls.Add(btnCancel);
-
-            AcceptButton = _btnSave;
-            CancelButton = btnCancel;
         }
 
         private static string GetCurrentServer()

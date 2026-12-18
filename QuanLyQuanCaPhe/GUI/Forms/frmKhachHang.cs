@@ -1,4 +1,5 @@
 using System;
+using System.ComponentModel;
 using System.Data;
 using System.Drawing;
 using System.Globalization;
@@ -10,7 +11,7 @@ using QuanLyQuanCaPhe.DTO;
 
 namespace QuanLyQuanCaPhe.GUI.Forms
 {
-    public class frmKhachHang : Form
+    public partial class frmKhachHang : Form
     {
         private static readonly CultureInfo VanHoaVietNam = CultureInfo.GetCultureInfo("vi-VN");
 
@@ -39,123 +40,58 @@ namespace QuanLyQuanCaPhe.GUI.Forms
         private static readonly Font ChuTieuDe = new Font("Segoe UI", 14F, FontStyle.Bold);
 
         private readonly KhachHangBUS _bus = new KhachHangBUS();
-        private readonly TextBox _tim = new TextBox
-        {
-            Width = 250,
-            PlaceholderText = "Tìm theo tên hoặc số điện thoại…",
-            MaxLength = 100,
-            Font = new Font("Segoe UI", 10.5F),
-            BorderStyle = BorderStyle.None,
-            BackColor = NenPhu,
-            ForeColor = XanhQuay
-        };
-        private readonly DataGridView _bang = TaoBang();
-        private readonly Label _thongKe = new Label { AutoSize = true, Font = ChuNhoDam, ForeColor = ChuPhu };
         private readonly bool _chon;
 
         public int? MaKhachDaChon { get; private set; }
         public string TenKhachDaChon { get; private set; }
 
-        public frmKhachHang(bool chon = false)
+        public frmKhachHang() : this(false)
+        {
+        }
+
+        public frmKhachHang(bool chon)
         {
             _chon = chon;
+            InitializeComponent();
+
+            if (LicenseManager.UsageMode == LicenseUsageMode.Designtime)
+            {
+                return;
+            }
+
             Text = chon ? "Chọn khách hàng thành viên" : "Khách hàng";
-            ClientSize = new Size(900, 540);
-            MinimumSize = new Size(680, 400);
-            StartPosition = FormStartPosition.CenterParent;
-            BackColor = NenQuay;
-            ForeColor = XanhQuay;
-            Font = ChuChinh;
-            DoubleBuffered = true;
+            GanVienKhung(_bangCongCu, VienQuay);
+            GanVienKhung(_khungTim, VienQuay);
+            GanVienKhung(_theBang, VienQuay);
 
-            var boCuc = new TableLayoutPanel
-            {
-                Dock = DockStyle.Fill,
-                ColumnCount = 1,
-                RowCount = 3,
-                Padding = new Padding(10),
-                BackColor = NenQuay
-            };
-            boCuc.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 100F));
-            boCuc.RowStyles.Add(new RowStyle(SizeType.AutoSize));
-            boCuc.RowStyles.Add(new RowStyle(SizeType.Percent, 100F));
-            boCuc.RowStyles.Add(new RowStyle(SizeType.AutoSize));
+            typeof(Control)
+                .GetProperty("DoubleBuffered", BindingFlags.Instance | BindingFlags.NonPublic)
+                ?.SetValue(_bang, true, null);
 
-            // 1. Thẻ thanh công cụ lọc & thao tác
-            var bangCongCu = new TableLayoutPanel
-            {
-                Dock = DockStyle.Fill,
-                AutoSize = true,
-                AutoSizeMode = AutoSizeMode.GrowAndShrink,
-                ColumnCount = 2,
-                Padding = new Padding(10, 8, 10, 6),
-                Margin = new Padding(0, 0, 0, 8),
-                BackColor = MatThe
-            };
-            GanVienKhung(bangCongCu, VienQuay);
-            bangCongCu.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 100F));
-            bangCongCu.ColumnStyles.Add(new ColumnStyle(SizeType.AutoSize));
-
-            var cumTrai = new FlowLayoutPanel
-            {
-                Dock = DockStyle.Fill,
-                AutoSize = true,
-                WrapContents = true,
-                Margin = Padding.Empty
-            };
-
-            var khungTim = new Panel
-            {
-                Width = 285,
-                Height = 38,
-                BackColor = NenPhu,
-                Padding = new Padding(10, 7, 10, 5),
-                Margin = new Padding(0, 0, 8, 4)
-            };
-            GanVienKhung(khungTim, VienQuay);
-            _tim.Dock = DockStyle.Fill;
-            khungTim.Controls.Add(_tim);
-            cumTrai.Controls.Add(khungTim);
-
-            Nut(cumTrai, "Tìm khách", Tai, KieuNutChinhXanh);
-            Nut(cumTrai, "Tải lại", () =>
+            _nutTim.Click += (_, _) => ThucHien(Tai);
+            _nutTaiLai.Click += (_, _) => ThucHien(() =>
             {
                 _tim.Clear();
                 Tai();
-            }, KieuNutPhu);
-
-            Nut(cumTrai, "+ Thêm khách", () => Sua(null), _chon ? KieuNutPhu : KieuNutChinhXanh);
-            Nut(cumTrai, "Sửa hồ sơ", () =>
+            });
+            _nutThem.Click += (_, _) => ThucHien(() => Sua(null));
+            _nutSua.Click += (_, _) => ThucHien(() =>
             {
                 if (DangChon() is DataRowView dong) Sua(dong);
                 else _thongKe.Text = "Hãy chọn một khách hàng trong bảng để sửa.";
-            }, KieuNutPhu);
-            Nut(cumTrai, "Lịch sử mua", XemLichSu, KieuNutPhu);
-
-            var cumPhai = new FlowLayoutPanel
-            {
-                AutoSize = true,
-                WrapContents = false,
-                Margin = Padding.Empty
-            };
+            });
+            _nutLichSu.Click += (_, _) => ThucHien(XemLichSu);
+            _nutChon.Click += (_, _) => ThucHien(Chon);
+            _nutXoa.Click += (_, _) => ThucHien(Xoa);
 
             if (chon)
             {
-                var nutChon = Nut(cumPhai, "Chọn khách này", Chon, KieuNutVang);
-                AcceptButton = nutChon;
-
-                var nutDong = new Button
-                {
-                    Text = "Đóng",
-                    AutoSize = true,
-                    Height = 38,
-                    Padding = new Padding(12, 0, 12, 0),
-                    Margin = new Padding(6, 0, 0, 4),
-                    DialogResult = DialogResult.Cancel
-                };
-                KieuNutPhu(nutDong);
-                cumPhai.Controls.Add(nutDong);
-                CancelButton = nutDong;
+                KieuNutPhu(_nutThem);
+                _nutChon.Visible = true;
+                _nutDong.Visible = true;
+                _nutXoa.Visible = false;
+                AcceptButton = _nutChon;
+                CancelButton = _nutDong;
 
                 _bang.CellDoubleClick += (_, e) =>
                 {
@@ -164,15 +100,14 @@ namespace QuanLyQuanCaPhe.GUI.Forms
             }
             else
             {
+                _nutChon.Visible = false;
+                _nutDong.Visible = false;
+                _nutXoa.Visible = Session.IsQuanLy;
+
                 _bang.CellDoubleClick += (_, e) =>
                 {
                     if (e.RowIndex >= 0 && DangChon() is DataRowView dong) Sua(dong);
                 };
-
-                if (Session.IsQuanLy)
-                {
-                    Nut(cumPhai, "Xóa khách", Xoa, KieuNutNguyHiem);
-                }
             }
 
             _tim.KeyDown += (_, e) =>
@@ -184,13 +119,6 @@ namespace QuanLyQuanCaPhe.GUI.Forms
                 }
             };
 
-            bangCongCu.Controls.Add(cumTrai, 0, 0);
-            bangCongCu.Controls.Add(cumPhai, 1, 0);
-
-            // 2. Khung bảng dữ liệu khách hàng
-            var theBang = TaoKhungThe(new Padding(0, 0, 0, 8));
-            theBang.Controls.Add(_bang);
-
             _bang.CellFormatting += (_, e) =>
             {
                 if (e.RowIndex < 0 || e.Value == null) return;
@@ -201,20 +129,6 @@ namespace QuanLyQuanCaPhe.GUI.Forms
                     e.CellStyle.ForeColor = tt == "Đang hoạt động" ? XanhQuay : ChuNguyHiem;
                 }
             };
-
-            // 3. Thanh trạng thái chân trang
-            var chanTrang = new Panel
-            {
-                Dock = DockStyle.Fill,
-                AutoSize = true,
-                Padding = new Padding(4, 2, 4, 2)
-            };
-            chanTrang.Controls.Add(_thongKe);
-
-            boCuc.Controls.Add(bangCongCu, 0, 0);
-            boCuc.Controls.Add(theBang, 0, 1);
-            boCuc.Controls.Add(chanTrang, 0, 2);
-            Controls.Add(boCuc);
 
             Load += (_, _) => ThucHien(Tai);
         }
